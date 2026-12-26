@@ -1,0 +1,27 @@
+{
+  "name": "지사 대여금 관리",
+  "short_name": "대여금관리",
+  "description": "지사 대여금 · 리스비 통합 관리 (대여금 지급·회수, 리스 차량·리스비 완납 정산)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0B1120",
+  "background_color": "#0B1120",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

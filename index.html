@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="지사 대여금">
+  <meta name="description" content="지사 대여금 · 리스비 통합 관리 — 대여금 지급·회수, 리스 차량, 리스비 완납 정산">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="지사 대여금 관리">
+  <meta property="og:description" content="대여금 · 리스비 통합 원장">
+  <meta property="og:image" content="https://dnjfao286-design.github.io/branch-loan-manager/icon-512.png">
+  <meta property="og:url" content="https://dnjfao286-design.github.io/branch-loan-manager/">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <title>지사 대여금 관리</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg2: #0E1628;
+      --card: #131C31;
+      --card2: #1A2540;
+      --line: #24314F;
+      --gold: #E5B85B;
+      --gold-2: #F3D08A;
+      --gold-dim: rgba(229,184,91,0.14);
+      --ink: #E8EDF7;
+      --muted: #8B9BB4;
+      --red: #F87171;
+      --green: #34D399;
+      --blue: #60A5FA;
+      --purple: #C084FC;
+      --orange: #FB923C;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; }
+    body {
+      background: radial-gradient(1200px 600px at 50% -10%, #17233E 0%, #0B1120 55%, #080D19 100%);
+      color: var(--ink);
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    body.no-scroll { overflow: hidden; }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* ── 잠금 화면 ── */
+    .lock-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
+    .lock-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(180deg, #16213A 0%, #111A2E 100%);
+      border: 1px solid var(--line); border-radius: 28px; padding: 28px 22px 22px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .lock-avatar { width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 6px rgba(229,184,91,0.12), 0 12px 30px rgba(0,0,0,0.5); object-fit: cover; margin-bottom: 12px; }
+    .lock-title { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: var(--gold-2); }
+    .lock-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .pin-wrap { margin-top: 18px; }
+    #pinInput {
+      width: 100%; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: #0C1425;
+      color: var(--gold-2); font-size: 24px; font-weight: 800; letter-spacing: 10px; text-align: center; outline: none;
+    }
+    #pinInput:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.18); }
+    #pinInput::placeholder { letter-spacing: 2px; font-size: 15px; font-weight: 500; color: #55627B; }
+    .check-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; cursor: pointer; user-select: none; }
+    .check-row input { width: 15px; height: 15px; accent-color: var(--gold); }
+    .lock-error { margin-top: 8px; font-size: 13px; color: var(--red); font-weight: 700; }
+    .lock-btn { width: 100%; margin-top: 12px; height: 50px; font-size: 15px; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 14px; }
+    .keypad button { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: #17223B; color: var(--ink); font-size: 19px; font-weight: 800; }
+    .keypad button:active { transform: scale(0.96); background: #1E2C4B; }
+    .keypad .key-del { font-size: 16px; color: var(--muted); }
+    .keypad .key-ghost { visibility: hidden; }
+    .lock-foot { margin-top: 12px; font-size: 11px; color: #5B6A86; }
+    .shake { animation: shake 0.35s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+
+    /* ── 앱 화면 ── */
+    .app { max-width: 520px; margin: 0 auto; padding: 0 14px 110px; min-height: 100vh; }
+    .kakao-bar {
+      margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: #3B2A0E; border: 1px solid #7A5A20;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #FFE7B0; font-weight: 700;
+    }
+    .kakao-bar button { flex-shrink: 0; border: 0; border-radius: 10px; padding: 7px 10px; background: var(--gold); color: #23190A; font-weight: 900; font-size: 12px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px;
+      padding: 12px 4px 10px; background: linear-gradient(180deg, rgba(11,17,32,0.98) 70%, rgba(11,17,32,0));
+      backdrop-filter: blur(8px);
+    }
+    .topbar .avatar { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--gold); object-fit: cover; }
+    .tb-t { flex: 1; min-width: 0; }
+    .tb-t h1 { font-size: 17px; font-weight: 900; letter-spacing: -0.4px; color: var(--gold-2); }
+    .sync-text { font-size: 11px; color: #6C7C98; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 15px; font-weight: 700; width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .top-btn:active { transform: scale(0.95); }
+    .top-btn.spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 히어로 */
+    .hero {
+      position: relative; overflow: hidden; border-radius: 24px; padding: 18px 18px 16px; margin-top: 4px;
+      background: linear-gradient(140deg, #1B2A4A 0%, #121C33 55%, #0D1527 100%);
+      border: 1px solid #2B3B5E; box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .hero:before { content: ''; position: absolute; right: -60px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(229,184,91,0.22), rgba(229,184,91,0) 70%); }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; position: relative; }
+    .hero-badge { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--gold-2); background: var(--gold-dim); padding: 4px 8px; border-radius: 8px; }
+    .hero-date { font-size: 10px; color: #7E8FAC; font-weight: 600; }
+    .hero-label { font-size: 12px; color: #93A3BD; margin-top: 14px; font-weight: 600; }
+    .hero-amt { font-size: 34px; font-weight: 900; color: #fff; letter-spacing: -1px; margin-top: 2px; line-height: 1.15; }
+    .hero-amt span { font-size: 18px; font-weight: 800; color: var(--gold-2); margin-left: 3px; }
+    .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .hs-item { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+    .hs-lab { font-size: 11px; color: #93A3BD; font-weight: 600; }
+    .hs-item b { font-size: 15px; font-weight: 900; color: #F2F5FB; letter-spacing: -0.3px; }
+    .hs-item small { font-size: 10px; color: #7E8FAC; }
+    .hs-item:first-child b { color: #6EE7B7; }
+    .hs-item:last-child b { color: #D8B4FE; }
+
+    .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .mini-stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 13px; display: flex; flex-direction: column; gap: 2px; }
+    .mini-stat span { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .mini-stat b { font-size: 16px; font-weight: 900; color: var(--ink); letter-spacing: -0.3px; }
+    .mini-stat small { font-size: 10px; color: #5F6E8A; }
+    .mini-stat b.red { color: var(--red); }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 4px 8px; }
+    .sec-head h2 { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 0.4px; }
+    .sec-head .sub { font-size: 11px; color: #5F6E8A; }
+
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .quick-btn {
+      display: flex; align-items: center; gap: 10px; text-align: left;
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 12px; color: var(--ink);
+    }
+    .quick-btn:active { transform: scale(0.98); background: var(--card2); }
+    .quick-ico { width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .qi-green { background: rgba(52,211,153,0.14); }
+    .qi-red { background: rgba(248,113,113,0.14); }
+    .qi-blue { background: rgba(96,165,250,0.14); }
+    .qi-purple { background: rgba(192,132,252,0.14); }
+    .quick-btn b { display: block; font-size: 13px; font-weight: 800; }
+    .quick-btn small { display: block; font-size: 10px; color: #6C7C98; margin-top: 1px; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 12px; }
+    .card-h { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: 0.3px; margin-bottom: 8px; }
+
+    /* 타임라인 */
+    .tl-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; text-align: left; width: 100%; display: block; color: var(--ink); }
+    .tl-top { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #7E8FAC; }
+    .tl-admin { font-weight: 700; color: #B3C2DA; }
+    .tl-date { margin-left: auto; }
+    .tl-body { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+    .tl-name { font-size: 13px; font-weight: 800; }
+    .tl-amt { font-size: 13px; font-weight: 900; }
+    .tl-amt.green { color: var(--green); }
+    .tl-amt.red { color: var(--red); }
+    .tl-amt.purple { color: var(--purple); }
+    .tl-remark { font-size: 10px; color: #6C7C98; margin-top: 3px; }
+    .cat { font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+    .cat-loan { background: rgba(52,211,153,0.14); color: #6EE7B7; }
+    .cat-loan:not(.pay) { background: rgba(248,113,113,0.14); color: #FCA5A5; }
+    .cat-lease { background: rgba(192,132,252,0.16); color: #D8B4FE; }
+
+    /* 목록 공통 */
+    .seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 4px; margin-top: 4px; }
+    .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 800; padding: 10px 6px; border-radius: 11px; }
+    .seg button.on { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; }
+    .seg .cnt { font-size: 10px; opacity: 0.75; }
+    .search-wrap { margin-top: 10px; }
+    .search { width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 0 14px; font-size: 13px; outline: none; }
+    .search:focus { border-color: var(--gold); }
+    .list-cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 12px 4px 6px; }
+    .list-cap b { color: var(--ink); }
+    .list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 13px; color: var(--ink); }
+    .row:active { transform: scale(0.99); background: var(--card2); }
+    .row-main { min-width: 0; flex: 1; }
+    .row-title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-sub { font-size: 11px; color: #6C7C98; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-right { text-align: right; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .row-amt { font-size: 14px; font-weight: 900; letter-spacing: -0.3px; }
+    .row-amt.green { color: var(--green); }
+    .row-amt.red { color: var(--red); }
+    .row-amt.dim { color: #5F6E8A; }
+    .row-chev { color: #4D5C78; font-size: 18px; font-weight: 700; }
+    .row-date { font-size: 11px; color: #7E8FAC; font-weight: 700; }
+    .tag { font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 6px; }
+    .tag-green { background: rgba(52,211,153,0.14); color: #6EE7B7; }
+    .tag-red { background: rgba(248,113,113,0.14); color: #FCA5A5; }
+    .lockbadge { font-size: 10px; }
+    .empty { text-align: center; color: #5F6E8A; font-size: 12px; padding: 24px 10px; }
+    .link-btn { width: 100%; background: transparent; border: 0; color: var(--gold-2); font-size: 12px; font-weight: 800; padding: 14px 0 4px; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 999px; }
+    .chip.on { background: var(--gold-dim); border-color: rgba(229,184,91,0.55); color: var(--gold-2); }
+
+    /* 리스 카드 */
+    .lease-card { display: block; padding: 13px 14px; }
+    .lc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .car-no { font-size: 12px; font-weight: 800; color: #B3C2DA; }
+    .pill { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px; }
+    .pill-green { background: rgba(52,211,153,0.14); color: #6EE7B7; }
+    .pill-red { background: rgba(248,113,113,0.18); color: #FCA5A5; }
+    .pill-orange { background: rgba(251,146,60,0.18); color: #FDBA74; }
+    .pill-yellow { background: rgba(250,204,21,0.16); color: #FDE68A; }
+    .pill-gray { background: rgba(139,155,180,0.16); color: #9BAAC2; }
+    .lc-mid { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+    .lc-name { font-size: 16px; font-weight: 900; }
+    .lc-day { font-size: 11px; color: #93A3BD; font-weight: 700; }
+    .lc-unpaid { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.18); border-radius: 10px; padding: 7px 9px; font-size: 11px; color: #D9A3A3; }
+    .lc-unpaid b { font-size: 13px; font-weight: 900; color: var(--red); }
+    .lc-unpaid.dim { background: rgba(139,155,180,0.07); border-color: rgba(139,155,180,0.14); color: #6C7C98; }
+    .lc-unpaid.dim b { color: #6C7C98; }
+    .lc-foot { display: flex; justify-content: space-between; font-size: 10px; color: #5F6E8A; margin-top: 7px; }
+    .dim-card { opacity: 0.72; }
+
+    .fab {
+      position: fixed; right: calc(50% - 260px + 16px); bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 35;
+      width: 54px; height: 54px; border-radius: 50%; border: 0; font-size: 28px; font-weight: 700; line-height: 1;
+      background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; box-shadow: 0 12px 26px rgba(0,0,0,0.45);
+    }
+    .fab:active { transform: scale(0.94); }
+    @media (max-width: 560px) { .fab { right: 18px; } }
+
+    /* 하단 탭 */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: flex; justify-content: center; gap: 0;
+      background: rgba(10,16,30,0.94); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bn-inner { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 520px; }
+    .bn-item { border: 0; background: transparent; color: #66758F; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 10px; font-weight: 800; border-radius: 12px; }
+    .bn-ico { font-size: 18px; line-height: 1.1; filter: grayscale(0.5); opacity: 0.85; }
+    .bn-item.on { color: var(--gold-2); }
+    .bn-item.on .bn-ico { filter: none; opacity: 1; }
+
+    /* 설정 */
+    .profile-card { display: flex; align-items: center; gap: 12px; }
+    .profile-ava { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--gold); object-fit: cover; }
+    .profile-t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .profile-t b { font-size: 15px; font-weight: 900; }
+    .profile-t span { font-size: 11px; color: var(--muted); }
+    .kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed #22304C; font-size: 12px; }
+    .kv > div:last-child { border-bottom: 0; }
+    .kv span { color: var(--muted); flex-shrink: 0; }
+    .kv b { color: var(--ink); font-weight: 700; text-align: right; word-break: break-all; }
+    .note-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .note-card .app-url { font-size: 11px; color: #5F6E8A; margin-top: 6px; word-break: break-all; }
+
+    /* 설치 카드 */
+    .install-card { text-align: center; border-color: rgba(229,184,91,0.4); background: linear-gradient(180deg, #1A2440 0%, #131C31 100%); }
+    .install-ico { font-size: 30px; }
+    .install-t b { display: block; font-size: 15px; font-weight: 900; color: var(--gold-2); margin-top: 4px; }
+    .install-t span { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+    .install-card .btn { margin-top: 12px; }
+    .install-how { margin-top: 10px; font-size: 11px; color: #7E8FAC; line-height: 1.7; text-align: left; background: rgba(255,255,255,0.03); border-radius: 12px; padding: 10px 12px; }
+    .install-how b { color: #B3C2DA; }
+    .install-how em { font-style: normal; color: var(--gold-2); font-weight: 700; }
+
+    /* 버튼 */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 0; font-size: 14px; font-weight: 900; transition: transform 0.08s; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; }
+    .btn.sm { width: auto; min-height: 34px; padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+    .btn-gold { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; }
+    .btn-green { background: #0F8A5F; color: #fff; }
+    .btn-red { background: #B83B3B; color: #fff; }
+    .btn-blue { background: #2563EB; color: #fff; }
+    .btn-purple { background: #7C3AED; color: #fff; }
+    .btn-ghost { background: var(--card2); border: 1px solid var(--line); color: var(--ink); }
+    .btn-danger-ghost { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+    .quick2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stack > * + * { margin-top: 8px; }
+
+    /* 시트 */
+    .sheet-back { position: fixed; inset: 0; z-index: 60; background: rgba(3,7,15,0.68); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet {
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      background: linear-gradient(180deg, #121C31 0%, #0D1527 100%);
+      border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0;
+      padding: 14px 16px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: 0 -16px 40px rgba(0,0,0,0.45);
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .sheet-title { font-size: 17px; font-weight: 900; color: var(--gold-2); letter-spacing: -0.3px; }
+    .sheet-x { border: 1px solid var(--line); background: var(--card); color: var(--muted); width: 34px; height: 34px; border-radius: 50%; font-size: 14px; flex-shrink: 0; }
+    .sheet-sub { font-size: 12px; font-weight: 800; color: var(--muted); margin: 16px 2px 6px; display: flex; justify-content: space-between; }
+    .sheet-sub span { color: #5F6E8A; font-weight: 700; }
+    .form { display: flex; flex-direction: column; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; font-weight: 800; color: var(--muted); }
+    .inp { width: 100%; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: #0C1425; padding: 0 12px; font-size: 14px; font-weight: 600; outline: none; color: var(--ink); }
+    .inp:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.13); }
+    .inp.amt { font-size: 18px; font-weight: 900; letter-spacing: 0.5px; }
+    select.inp { appearance: none; -webkit-appearance: none; }
+    textarea.inp { height: auto; padding: 10px 12px; resize: vertical; }
+    .amt-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .amt-chips button { border: 1px solid var(--line); background: var(--card2); color: #C7D3E8; font-size: 11px; font-weight: 800; padding: 6px 9px; border-radius: 9px; }
+    .seg-type button.on.pay { background: #0F8A5F; color: #fff; }
+    .seg-type button.on.rec { background: #B83B3B; color: #fff; }
+
+    .detail-bal { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .db-item { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .db-item span { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .db-item b { font-size: 14px; font-weight: 900; letter-spacing: -0.3px; }
+    .db-item b.green { color: var(--green); }
+    .db-item b.purple { color: var(--purple); }
+    .db-item b.dim { color: #5F6E8A; }
+    .db-item.total { background: var(--gold-dim); border-color: rgba(229,184,91,0.4); }
+    .db-item.total b { color: var(--gold-2); }
+
+    .car-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .car-head b { font-size: 18px; font-weight: 900; margin-right: 4px; }
+    .kv { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px; }
+    .unpaid-box { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.25); border-radius: 14px; padding: 11px 13px; margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+    .unpaid-box span { font-size: 10px; color: #C98F8F; font-weight: 700; }
+    .unpaid-box b { font-size: 12px; color: #E8C4C4; font-weight: 700; }
+    .unpaid-box strong { font-size: 20px; font-weight: 900; color: var(--red); letter-spacing: -0.4px; }
+    .sheet .btn { margin-top: 10px; }
+    .preview { margin-top: 8px; background: rgba(124,58,237,0.16); border: 1px solid rgba(192,132,252,0.35); color: #E9D5FF; border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 700; text-align: center; }
+    .preview b { color: #F3E8FF; }
+    .preview .warn { color: #FCA5A5; }
+
+    .hist-list { display: flex; flex-direction: column; gap: 6px; }
+    .hist-item { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+    .hist-main { flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; color: var(--ink); padding: 0; }
+    .hi-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 11px; color: #93A3BD; font-weight: 700; }
+    .hi-top b { font-size: 13px; font-weight: 900; color: var(--ink); }
+    .hi-top b.green { color: var(--green); }
+    .hi-top b.red { color: var(--red); }
+    .hi-sub { font-size: 10px; color: #6C7C98; margin-top: 2px; }
+    .icon-btn { flex-shrink: 0; border: 1px solid rgba(248,113,113,0.25); background: rgba(248,113,113,0.08); color: #FCA5A5; border-radius: 9px; width: 30px; height: 30px; font-size: 12px; }
+
+    /* 토스트 */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 14px);
+      max-width: 86vw; background: rgba(25,35,58,0.97); border: 1px solid rgba(229,184,91,0.35); color: #FFF2D6;
+      font-size: 13px; font-weight: 800; padding: 11px 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 80; text-align: center; line-height: 1.45;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .skeleton { padding: 20px 4px; text-align: center; color: #5F6E8A; font-size: 12px; }
+    .skeleton .sk-line { height: 16px; border-radius: 8px; background: #18243E; margin: 10px auto; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+  </style>
+</head>
+<body>
+
+  <!-- 잠금 화면 -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <img src="./icon-192.png" class="lock-avatar" alt="">
+      <div class="lock-title">지사 대여금 관리</div>
+      <div class="lock-sub">대여금 · 리스비 통합 원장</div>
+      <div class="pin-wrap">
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN 6자리">
+      </div>
+      <label class="check-row"><input type="checkbox" id="savePin" checked> 이 기기에 PIN 저장 (다음부터 자동 잠금 해제)</label>
+      <div id="lockError" class="lock-error" hidden></div>
+      <button id="btnUnlock" class="btn btn-gold lock-btn" type="button">잠금 해제</button>
+      <div class="keypad" id="keypad">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <button type="button" class="key-ghost" tabindex="-1">0</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-key="del" class="key-del">⌫</button>
+      </div>
+      <div class="lock-foot">🔒 이 기기에만 PIN이 저장돼요 · 잠금은 로그아웃할 때 풀려요</div>
+    </div>
+  </div>
+
+  <!-- 앱 화면 -->
+  <div id="app" class="app" hidden>
+    <div id="kakaoBar" class="kakao-bar" hidden>
+      <span>💬 카톡 브라우저에서는 앱 설치가 안 돼요. 크롬/사파리로 열어 주세요.</span>
+      <button type="button" onclick="openInBrowser()">크롬/사파리로 열기</button>
+    </div>
+    <header class="topbar">
+      <img src="./icon-192.png" class="avatar" alt="">
+      <div class="tb-t">
+        <h1>지사 대여금 관리</h1>
+        <div id="syncText" class="sync-text">불러오는 중…</div>
+      </div>
+      <button id="btnRefresh" class="top-btn" type="button" aria-label="새로고침">↻</button>
+    </header>
+    <main id="view"><div class="skeleton"><div class="sk-line" style="width:70%"></div><div class="sk-line" style="width:90%"></div><div class="sk-line" style="width:60%"></div></div></main>
+    <nav class="bottom-nav" id="bottomNav" aria-label="하단 메뉴">
+      <div class="bn-inner">
+        <button class="bn-item" type="button" data-tab="home"><span class="bn-ico">🏠</span><span>홈</span></button>
+        <button class="bn-item" type="button" data-tab="loans"><span class="bn-ico">💵</span><span>대여금</span></button>
+        <button class="bn-item" type="button" data-tab="lease"><span class="bn-ico">🛵</span><span>리스</span></button>
+        <button class="bn-item" type="button" data-tab="more"><span class="bn-ico">⚙️</span><span>설정</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <datalist id="driverNames"></datalist>
+  <div id="sheetBack" class="sheet-back" hidden><div id="sheet" class="sheet"></div></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbxydWHoO224k1DFZOWzs6cYzocTJY3vpMJNfsbaUynFxKMQj40wrA-Z3nZub8ktUeZ-/exec';
+    var PIN_KEY = 'bl_pin';
+    var CACHE_KEY = 'bl_state_v1';
+    var TAB_KEY = 'bl_tab';
+    var APP_VERSION = '1.0.0';
+
+    var activePin = '';
+    var state = null;
+    var stateTs = 0;
+    var currentTab = 'home';
+    var refreshing = false;
+    var deferredPrompt = null;
+    var lastBackAt = 0;
+    var toastTimer = null;
+    var loanType = '지급';
+    var editingLoanRow = null;
+    var editingCarRow = null;
+    var ui = { loanMode: 'drivers', loanSearch: '', showZero: false, loanTypeFilter: 'all', leaseFilter: 'all', ledgerLimit: 30 };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function won(n) { n = Number(n) || 0; return n.toLocaleString('ko-KR'); }
+    function wonW(n) { return won(n) + '원'; }
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function shortDate(s) {
+      if (!s) return '-';
+      var p = String(s).split('-');
+      return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : String(s);
+    }
+    function timeAgo(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+    function daysInclusive(a, b) {
+      var pa = String(a || '').split('-'), pb = String(b || '').split('-');
+      if (pa.length !== 3 || pb.length !== 3) return 0;
+      var ta = Date.UTC(Number(pa[0]), Number(pa[1]) - 1, Number(pa[2]));
+      var tb = Date.UTC(Number(pb[0]), Number(pb[1]) - 1, Number(pb[2]));
+      return Math.floor((tb - ta) / 86400000) + 1;
+    }
+    function addDaysStr(s, n) {
+      var p = String(s || '').split('-');
+      if (p.length !== 3) return '';
+      var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n));
+      return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+    }
+
+    function toast(msg, ms) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2600);
+    }
+    function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text); return; }
+      } catch (e) {}
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      } catch (e) {}
+    }
+
+    function api(payload) {
+      return fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).then(function (text) {
+        try { return JSON.parse(text); }
+        catch (e) { throw new Error('응답을 해석할 수 없어요'); }
+      });
+    }
+
+    /* ── 로컬 캐시 (SWR) ── */
+    function readCache() {
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        var o = JSON.parse(raw);
+        return (o && o.state) ? o : null;
+      } catch (e) { return null; }
+    }
+    function writeCache() {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: stateTs, state: state })); } catch (e) {}
+    }
+    function setSync(text) { $('syncText').textContent = text; }
+
+    /* ── 잠금 ── */
+    function lockError(msg) {
+      var e = $('lockError');
+      if (!msg) { e.hidden = true; e.textContent = ''; }
+      else { e.hidden = false; e.textContent = msg; }
+    }
+    function hideLockError() { lockError(''); }
+    function shakeLock() {
+      var c = document.querySelector('.lock-card');
+      c.classList.add('shake');
+      setTimeout(function () { c.classList.remove('shake'); }, 400);
+    }
+    function pressKey(k) {
+      var el = $('pinInput');
+      if (k === 'del') { el.value = el.value.slice(0, -1); }
+      else if (k === 'ok') { doUnlock(); return; }
+      else if (el.value.length < 6) { el.value += k; }
+      hideLockError();
+    }
+    function doUnlock() {
+      var pin = $('pinInput').value.trim();
+      if (!/^\d{6}$/.test(pin)) { lockError('PIN 6자리를 입력해 주세요.'); shakeLock(); return; }
+      var btn = $('btnUnlock');
+      btn.disabled = true; btn.textContent = '확인 중…';
+      api({ action: 'checkPin', pin: pin }).then(function (res) {
+        btn.disabled = false; btn.textContent = '잠금 해제';
+        if (res && res.ok) {
+          if ($('savePin').checked) { try { localStorage.setItem(PIN_KEY, pin); } catch (e) {} }
+          else { try { localStorage.removeItem(PIN_KEY); } catch (e) {} }
+          enterApp(pin);
+        } else {
+          lockError((res && res.message) || 'PIN이 일치하지 않습니다.');
+          shakeLock();
+          $('pinInput').value = '';
+        }
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = '잠금 해제';
+        lockError('인터넷 연결을 확인해 주세요.');
+      });
+    }
+    function enterApp(pin) {
+      activePin = pin;
+      $('lockScreen').hidden = true;
+      $('app').hidden = false;
+      hideLockError();
+      var c = readCache();
+      if (c && c.state) { state = c.state; stateTs = c.ts || 0; }
+      try { var t = localStorage.getItem(TAB_KEY); if (t === 'home' || t === 'loans' || t === 'lease' || t === 'more') currentTab = t; } catch (e) {}
+      render();
+      refreshState(false);
+      $('btnRefresh').classList.add('spin');
+    }
+    function forceLock(msg) {
+      activePin = '';
+      try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+      state = null;
+      closeSheet();
+      $('app').hidden = true;
+      $('lockScreen').hidden = false;
+      $('pinInput').value = '';
+      $('savePin').checked = false;
+      $('btnRefresh').classList.remove('spin');
+      if (msg) lockError(msg); else hideLockError();
+      setTimeout(function () { try { $('pinInput').focus(); } catch (e) {} }, 120);
+    }
+    function doLogout() {
+      if (!confirm('로그아웃할까요?\n다음에 열 때 PIN을 다시 입력해야 해요.')) return;
+      forceLock('로그아웃했어요. PIN을 다시 입력해 주세요.');
+    }
+
+    /* ── 동기화 ── */
+    function refreshState(silent) {
+      if (refreshing) return;
+      refreshing = true;
+      $('btnRefresh').classList.add('spin');
+      api({ action: 'getState', pin: activePin }).then(function (res) {
+        refreshing = false;
+        $('btnRefresh').classList.remove('spin');
+        if (res && res.ok && res.state) {
+          state = res.state; stateTs = Date.now(); writeCache(); render();
+          if (!silent) setSync('동기화 ' + timeAgo(stateTs) + ' · ' + (state.today || '') + ' 기준');
+        } else if (res && res.reason === 'WRONG_PIN') {
+          forceLock('PIN이 변경되었어요. 다시 입력해 주세요.');
+        } else {
+          setSync('동기화 실패 — 저장된 데이터 표시 중');
+          if (!silent) toast((res && res.message) || '동기화에 실패했어요');
+        }
+      }).catch(function () {
+        refreshing = false;
+        $('btnRefresh').classList.remove('spin');
+        setSync('오프라인 — 저장된 데이터 표시 중');
+        if (!silent) toast('인터넷 연결을 확인해 주세요');
+      });
+    }
+    function manualRefresh() {
+      refreshState(false);
+      toast('최신 데이터를 불러오는 중…', 1400);
+    }
+    function mutate(payload) {
+      payload.pin = activePin;
+      return api(payload).then(function (res) {
+        if (res && res.ok && res.state) {
+          state = res.state; stateTs = Date.now(); writeCache(); render();
+          setSync('방금 동기화 · ' + timeAgo(stateTs));
+          return true;
+        }
+        if (res && res.reason === 'WRONG_PIN') { forceLock('PIN이 변경되었어요. 다시 입력해 주세요.'); return false; }
+        toast((res && res.message) || '저장에 실패했어요');
+        return false;
+      }).catch(function () { toast('인터넷 연결을 확인해 주세요'); return false; });
+    }
+
+    /* ── 렌더 ── */
+    function fillDatalist() {
+      var names = {};
+      (state.drivers || []).forEach(function (d) { names[d.name] = 1; });
+      (state.cars || []).forEach(function (c) { if (c.driverName) names[c.driverName] = 1; });
+      $('driverNames').innerHTML = Object.keys(names).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+    }
+    function render() {
+      if (!state) {
+        $('view').innerHTML = '<div class="skeleton"><div class="sk-line" style="width:70%"></div><div class="sk-line" style="width:90%"></div><div class="sk-line" style="width:60%"></div></div>';
+        return;
+      }
+      fillDatalist();
+      if (currentTab === 'home') renderHome();
+      else if (currentTab === 'loans') renderLoans();
+      else if (currentTab === 'lease') renderLease();
+      else renderMore();
+      var btns = document.querySelectorAll('.bn-item');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === currentTab);
+      if (!refreshing) setSync((stateTs ? '동기화 ' + timeAgo(stateTs) + ' · ' : '') + (state.today || '') + ' 기준');
+    }
+    function setTab(tab) {
+      currentTab = tab;
+      try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
+      window.scrollTo(0, 0);
+      render();
+    }
+    function onTabClick(e) {
+      var b = e.target.closest ? e.target.closest('.bn-item') : null;
+      if (!b) return;
+      setTab(b.getAttribute('data-tab'));
+    }
+
+    /* ── 타임라인 ── */
+    function buildTimeline(limit) {
+      var items = [];
+      (state.loans || []).forEach(function (r) {
+        items.push({ kind: 'loan', row: r.row, date: r.date, admin: r.admin, name: r.name, type: r.type, amount: r.amount, remarks: r.remarks });
+      });
+      (state.leaseLogs || []).forEach(function (r) {
+        items.push({ kind: 'lease', row: r.row, date: r.date, admin: r.admin, name: r.name, days: r.days, dayAmount: r.dayAmount, amount: r.amount, unpaidStart: r.unpaidStart, completeDate: r.completeDate });
+      });
+      items.sort(function (a, b) {
+        if (a.date === b.date) return (b.row || 0) - (a.row || 0);
+        return a.date < b.date ? 1 : -1;
+      });
+      return items.slice(0, limit || 10);
+    }
+    function tlHTML(items) {
+      if (!items.length) return '<div class="empty">아직 기록이 없어요</div>';
+      return items.map(function (it) {
+        if (it.kind === 'loan') {
+          var isPay = it.type === '지급';
+          return '<button type="button" class="tl-item" onclick="openLoanForm(' + it.row + ')">'
+            + '<div class="tl-top"><span class="cat cat-loan' + (isPay ? ' pay' : '') + '">대여금 ' + (isPay ? '지급' : '회수') + '</span><span class="tl-admin">' + esc(it.admin || '시스템') + '</span><span class="tl-date">' + shortDate(it.date) + '</span></div>'
+            + '<div class="tl-body"><span class="tl-name">' + esc(it.name) + '</span><span class="tl-amt ' + (isPay ? 'green' : 'red') + '">' + (isPay ? '+' : '-') + won(it.amount) + '원</span></div>'
+            + (it.remarks ? '<div class="tl-remark">' + esc(it.remarks) + '</div>' : '')
+            + '</button>';
+        }
+        return '<button type="button" class="tl-item" onclick="openLeaseCarDetailByName(this.dataset.name)" data-name="' + esc(it.name) + '">'
+          + '<div class="tl-top"><span class="cat cat-lease">리스비 완납</span><span class="tl-admin">' + esc(it.admin || '시스템') + '</span><span class="tl-date">' + shortDate(it.date) + '</span></div>'
+          + '<div class="tl-body"><span class="tl-name">' + esc(it.name) + '</span><span class="tl-amt purple">-' + won(it.amount) + '원</span></div>'
+          + '<div class="tl-remark">' + esc(it.days) + '일분 완납 (' + shortDate(it.unpaidStart) + ' ~ ' + shortDate(it.completeDate) + ')</div>'
+          + '</button>';
+      }).join('');
+    }
+
+    /* ── 홈 ── */
+    function renderHome() {
+      var s = state.summary || {};
+      var tl = buildTimeline(10);
+      var html = '';
+      html += '<section class="hero">'
+        + '<div class="hero-top"><span class="hero-badge">지사 통합 원장</span><span class="hero-date">' + esc(state.today || '') + ' 기준</span></div>'
+        + '<div class="hero-label">총 채권 잔액</div>'
+        + '<div class="hero-amt">' + won(s.grandTotal) + '<span>원</span></div>'
+        + '<div class="hero-split">'
+        + '<div class="hs-item"><span class="hs-lab">💵 대여금 잔액</span><b>' + won(s.loanTotal) + '원</b><small>' + (s.loanDebtors || 0) + '명</small></div>'
+        + '<div class="hs-item"><span class="hs-lab">🛵 리스비 잔액</span><b>' + won(s.leaseTotal) + '원</b><small>' + (s.leaseDebtors || 0) + '명</small></div>'
+        + '</div>'
+        + '</section>';
+      html += '<div class="mini-stats">'
+        + '<div class="mini-stat"><span>운행 리스</span><b>' + (s.activeCars || 0) + '대</b><small>전체 ' + (s.totalCars || 0) + '대</small></div>'
+        + '<div class="mini-stat"><span>실시간 미납 추정</span><b class="red">' + won(s.unpaidEstimate) + '원</b><small>오늘 기준 누적</small></div>'
+        + '</div>';
+      html += '<div class="sec-head"><h2>빠른 실행</h2></div>';
+      html += '<div class="quick-grid">'
+        + '<button type="button" class="quick-btn" onclick="openLoanForm(null,\'지급\')"><span class="quick-ico qi-green">💵</span><span><b>대여금 지급</b><small>신규 대여금 기록</small></span></button>'
+        + '<button type="button" class="quick-btn" onclick="openLoanForm(null,\'회수\')"><span class="quick-ico qi-red">📉</span><span><b>대여금 회수</b><small>원장 차감·회수</small></span></button>'
+        + '<button type="button" class="quick-btn" onclick="openLeaseCarForm(null)"><span class="quick-ico qi-blue">📝</span><span><b>리스 차량 등록</b><small>차량·일정산금 추가</small></span></button>'
+        + '<button type="button" class="quick-btn" onclick="openLeaseDeductSheet()"><span class="quick-ico qi-purple">🗓️</span><span><b>리스비 완납</b><small>미납 일괄 정산</small></span></button>'
+        + '</div>';
+      html += '<div class="sec-head"><h2>📢 최근 통합 타임라인</h2><span class="sub">최근 10건</span></div>';
+      html += tlHTML(tl);
+      html += installCardHTML();
+      $('view').innerHTML = html;
+    }
+
+    /* ── 대여금 ── */
+    function setLoanMode(m) { ui.loanMode = m; render(); }
+    function setLoanTypeFilter(f) { ui.loanTypeFilter = f; ui.ledgerLimit = 30; render(); }
+    function moreLedger() { ui.ledgerLimit += 50; render(); }
+    function toggleZero() { ui.showZero = !ui.showZero; render(); }
+    function onLoanSearch(v) {
+      ui.loanSearch = v;
+      renderLoans();
+      var el = $('loanSearch');
+      if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+    }
+    function chip(label, on, action) {
+      return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="' + action + '">' + label + '</button>';
+    }
+    function renderLoans() {
+      var html = '';
+      html += '<div class="seg">'
+        + '<button type="button" class="' + (ui.loanMode === 'drivers' ? 'on' : '') + '" onclick="setLoanMode(\'drivers\')">기사별 잔액</button>'
+        + '<button type="button" class="' + (ui.loanMode === 'ledger' ? 'on' : '') + '" onclick="setLoanMode(\'ledger\')">원장 내역 <span class="cnt">' + ((state.loans || []).length) + '</span></button>'
+        + '</div>';
+      if (ui.loanMode === 'drivers') {
+        html += '<div class="search-wrap"><input id="loanSearch" class="search" placeholder="🔍 기사·거래처 이름 검색" value="' + esc(ui.loanSearch) + '" oninput="onLoanSearch(this.value)"></div>';
+        var list;
+        if (ui.loanSearch) {
+          list = (state.drivers || []).filter(function (d) { return d.name.indexOf(ui.loanSearch) >= 0; });
+        } else {
+          list = (state.drivers || []).filter(function (d) { return ui.showZero || d.loanBalance > 0 || d.leaseBalance > 0; });
+        }
+        list = list.slice().sort(function (a, b) {
+          if (b.loanBalance !== a.loanBalance) return b.loanBalance - a.loanBalance;
+          if (b.total !== a.total) return b.total - a.total;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+        html += '<div class="list-cap"><span>대여금 잔액 기사 <b>' + (state.summary.loanDebtors || 0) + '명</b></span><span>합계 <b>' + wonW(state.summary.loanTotal) + '</b></span></div>';
+        html += '<div class="list">';
+        if (!list.length) html += '<div class="empty">표시할 기사가 없어요</div>';
+        list.forEach(function (d) {
+          html += '<button type="button" class="row driver-row" onclick="openDriverDetail(this.dataset.name)" data-name="' + esc(d.name) + '">'
+            + '<div class="row-main"><div class="row-title">' + esc(d.name) + (d.isSuperOnly ? ' <span class="lockbadge">🔒</span>' : '') + '</div>'
+            + '<div class="row-sub">' + (d.leaseBalance > 0 ? '리스비 ' + wonW(d.leaseBalance) + ' · ' : '') + '권한 ' + esc(d.role || '일반') + '</div></div>'
+            + '<div class="row-right"><div class="row-amt ' + (d.loanBalance > 0 ? '' : 'dim') + '">' + wonW(d.loanBalance) + '</div><div class="row-chev">›</div></div>'
+            + '</button>';
+        });
+        html += '</div>';
+        if (!ui.loanSearch) html += '<button type="button" class="link-btn" onclick="toggleZero()">' + (ui.showZero ? '잔액 없는 기사 숨기기' : '전체 기사 ' + (state.drivers || []).length + '명 보기') + '</button>';
+      } else {
+        var loans = (state.loans || []).slice();
+        if (ui.loanTypeFilter !== 'all') loans = loans.filter(function (r) { return r.type === ui.loanTypeFilter; });
+        loans.sort(function (a, b) { if (a.date === b.date) return b.row - a.row; return a.date < b.date ? 1 : -1; });
+        html += '<div class="chips">'
+          + chip('전체', ui.loanTypeFilter === 'all', "setLoanTypeFilter('all')")
+          + chip('지급', ui.loanTypeFilter === '지급', "setLoanTypeFilter('지급')")
+          + chip('회수', ui.loanTypeFilter === '회수', "setLoanTypeFilter('회수')")
+          + '</div>';
+        var shown = loans.slice(0, ui.ledgerLimit);
+        html += '<div class="list">';
+        if (!shown.length) html += '<div class="empty">원장 기록이 없어요</div>';
+        shown.forEach(function (r) {
+          var isPay = r.type === '지급';
+          html += '<button type="button" class="row ledger-row" onclick="openLoanForm(' + r.row + ')">'
+            + '<div class="row-main"><div class="row-title"><span class="row-date">' + shortDate(r.date) + '</span> ' + esc(r.name) + ' <span class="tag ' + (isPay ? 'tag-green' : 'tag-red') + '">' + esc(r.type) + '</span></div>'
+            + '<div class="row-sub">' + esc(r.admin || '-') + (r.remarks ? ' · ' + esc(r.remarks) : '') + '</div></div>'
+            + '<div class="row-right"><div class="row-amt ' + (isPay ? 'green' : 'red') + '">' + (isPay ? '+' : '-') + won(r.amount) + '</div></div>'
+            + '</button>';
+        });
+        html += '</div>';
+        if (loans.length > shown.length) html += '<button type="button" class="btn btn-ghost" onclick="moreLedger()">더 보기 (' + shown.length + ' / ' + loans.length + ')</button>';
+      }
+      html += '<button type="button" class="fab" onclick="openLoanForm(null,\'지급\')" aria-label="대여금 추가">＋</button>';
+      $('view').innerHTML = html;
+    }
+
+    function openDriverDetail(name) {
+      var d = (state.drivers || []).filter(function (x) { return x.name === name; })[0];
+      if (!d) { toast('기사를 찾을 수 없어요'); return; }
+      var myLoans = (state.loans || []).filter(function (r) { return r.name === name; }).sort(function (a, b) { if (a.date === b.date) return b.row - a.row; return a.date < b.date ? 1 : -1; });
+      var car = (state.cars || []).filter(function (c) { return c.driverName === name; })[0];
+      var h = '<div class="sheet-head"><div class="sheet-title">' + esc(name) + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      h += '<div class="detail-bal">'
+        + '<div class="db-item"><span>대여금 잔액</span><b class="' + (d.loanBalance > 0 ? 'green' : 'dim') + '">' + wonW(d.loanBalance) + '</b></div>'
+        + '<div class="db-item"><span>리스비 잔액</span><b class="' + (d.leaseBalance > 0 ? 'purple' : 'dim') + '">' + wonW(d.leaseBalance) + '</b></div>'
+        + '<div class="db-item total"><span>총 잔액</span><b>' + wonW(d.total) + '</b></div>'
+        + '</div>';
+      h += '<div class="quick2">'
+        + '<button type="button" class="btn btn-green" onclick="openLoanFor(this.dataset.name,\'지급\')" data-name="' + esc(name) + '">💵 지급 등록</button>'
+        + '<button type="button" class="btn btn-red" onclick="openLoanFor(this.dataset.name,\'회수\')" data-name="' + esc(name) + '">📉 회수 등록</button>'
+        + '</div>';
+      if (car) {
+        h += '<button type="button" class="btn btn-ghost" onclick="openLeaseCarDetail(' + car.row + ')">🛵 리스 차량 정보 보기 (' + esc(car.carNumber) + ')</button>';
+      }
+      if (d.isSuperOnly) {
+        h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔓 최고관리자 보안 지정 해제</button>';
+      } else {
+        h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔒 최고관리자 전용 보안인원으로 지정</button>';
+      }
+      h += '<h3 class="sheet-sub">대여금 기록 <span>' + myLoans.length + '건</span></h3>';
+      if (!myLoans.length) h += '<div class="empty">대여금 기록이 없어요</div>';
+      else {
+        h += '<div class="hist-list">';
+        myLoans.slice(0, 60).forEach(function (r) {
+          var isPay = r.type === '지급';
+          h += '<div class="hist-item"><button type="button" class="hist-main" onclick="openLoanForm(' + r.row + ')">'
+            + '<div class="hi-top"><span>' + shortDate(r.date) + ' · ' + esc(r.admin || '-') + ' · ' + esc(r.type) + '</span><b class="' + (isPay ? 'green' : 'red') + '">' + (isPay ? '+' : '-') + wonW(r.amount) + '</b></div>'
+            + (r.remarks ? '<div class="hi-sub">└ ' + esc(r.remarks) + '</div>' : '')
+            + '</button></div>';
+        });
+        h += '</div>';
+      }
+      openSheet(h);
+    }
+    function openLoanFor(name, type) { openLoanForm(null, type); var el = $('fName'); if (el) { el.value = name; el.focus(); } }
+    function toggleDriverRole(name, cur) {
+      var toSuper = cur !== '최고관리자';
+      var msg = toSuper
+        ? name + ' 님을 "최고관리자 전용 보안인원"으로 지정할까요?\n일반관리자 계정에서는 이 기사가 숨겨져요.'
+        : name + ' 님의 "최고관리자 전용 보안인원" 지정을 해제할까요?';
+      if (!confirm(msg)) return;
+      mutate({ action: 'setDriverRole', driverName: name, role: toSuper ? '최고관리자' : '' }).then(function (ok) {
+        if (ok) { toast(toSuper ? '보안인원으로 지정했어요' : '보안 지정을 해제했어요'); openDriverDetail(name); }
+      });
+    }
+
+    /* ── 대여금 폼 ── */
+    function setLoanType(t) {
+      loanType = t;
+      var seg = document.querySelector('.seg-type');
+      if (seg) {
+        var bs = seg.querySelectorAll('button');
+        for (var i = 0; i < bs.length; i++) {
+          var isPayBtn = bs[i].getAttribute('data-lt') === '지급';
+          bs[i].className = (bs[i].getAttribute('data-lt') === t) ? ('on ' + (isPayBtn ? 'pay' : 'rec')) : '';
+        }
+      }
+      var sub = $('fSubmit');
+      if (sub) sub.className = 'btn ' + (t === '지급' ? 'btn-green' : 'btn-red');
+      var title = document.querySelector('.sheet-title');
+      if (title && !editingLoanRow) title.textContent = '대여금 ' + (t === '지급' ? '지급' : '회수') + ' 등록';
+    }
+    function addAmt(id, v) {
+      var el = $(id); if (!el) return;
+      el.value = (parseInt(el.value, 10) || 0) + v;
+    }
+    function clearAmt(id) { var el = $(id); if (el) el.value = ''; }
+    function openLoanForm(row, type) {
+      var rec = row ? (state.loans || []).filter(function (r) { return r.row === row; })[0] : null;
+      if (row && !rec) { toast('기록을 찾을 수 없어요'); return; }
+      editingLoanRow = rec ? rec.row : null;
+      loanType = rec ? rec.type : (type || '지급');
+      var name = rec ? rec.name : '';
+      var amt = rec ? rec.amount : '';
+      var date = rec ? rec.date : (state.today || todayStr());
+      var remarks = rec ? rec.remarks : '';
+      var h = '<div class="sheet-head"><div class="sheet-title">' + (rec ? '대여금 기록 수정' : '대여금 ' + (loanType === '지급' ? '지급' : '회수') + ' 등록') + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      h += '<form onsubmit="return submitLoanForm(event)" class="form">';
+      h += '<div class="seg seg-type">'
+        + '<button type="button" data-lt="지급" class="' + (loanType === '지급' ? 'on pay' : '') + '" onclick="setLoanType(\'지급\')">💵 지급 (+)</button>'
+        + '<button type="button" data-lt="회수" class="' + (loanType === '회수' ? 'on rec' : '') + '" onclick="setLoanType(\'회수\')">📉 회수 (−)</button>'
+        + '</div>';
+      h += '<div class="field"><label>기사 · 거래처 이름</label><input id="fName" class="inp" list="driverNames" required placeholder="이름 입력" value="' + esc(name) + '"></div>';
+      h += '<div class="field"><label>금액 (원)</label><input id="fAmount" class="inp amt" type="number" inputmode="numeric" min="1" step="1" required placeholder="0" value="' + esc(amt) + '">'
+        + '<div class="amt-chips"><button type="button" onclick="addAmt(\'fAmount\',100000)">+10만</button><button type="button" onclick="addAmt(\'fAmount\',500000)">+50만</button><button type="button" onclick="addAmt(\'fAmount\',1000000)">+100만</button><button type="button" onclick="clearAmt(\'fAmount\')">정정</button></div></div>';
+      h += '<div class="field"><label>날짜</label><input id="fDate" class="inp" type="date" required value="' + esc(date) + '"></div>';
+      h += '<div class="field"><label>비고 / 사유</label><input id="fRemarks" class="inp" placeholder="예: 차량 수리비 지원, 앱 정산 차감" value="' + esc(remarks) + '"></div>';
+      h += '<button type="submit" class="btn ' + (loanType === '지급' ? 'btn-green' : 'btn-red') + '" id="fSubmit">' + (rec ? '수정 저장' : '등록하기') + '</button>';
+      h += '</form>';
+      if (rec) h += '<button type="button" class="btn btn-danger-ghost" onclick="deleteLoanRow(' + rec.row + ')">🗑 이 기록 삭제</button>';
+      openSheet(h);
+    }
+    function submitLoanForm(e) {
+      e.preventDefault();
+      var name = $('fName').value.trim();
+      var amount = Number($('fAmount').value);
+      var date = $('fDate').value;
+      var remarks = $('fRemarks').value.trim();
+      if (!name) { toast('이름을 입력해 주세요'); return false; }
+      if (!(amount > 0)) { toast('금액을 1원 이상 입력해 주세요'); return false; }
+      var btn = $('fSubmit'); btn.disabled = true;
+      var payload = editingLoanRow
+        ? { action: 'updateLoan', row: editingLoanRow, name: name, type: loanType, amount: amount, date: date, remarks: remarks }
+        : { action: 'addLoan', name: name, type: loanType, amount: amount, date: date, remarks: remarks };
+      var wasEdit = !!editingLoanRow;
+      mutate(payload).then(function (ok) {
+        if (ok) { closeSheet(); toast(wasEdit ? '수정했어요' : (loanType === '지급' ? '대여금 지급을 등록했어요' : '대여금 회수를 등록했어요')); }
+        else if (btn) btn.disabled = false;
+      });
+      return false;
+    }
+    function deleteLoanRow(row) {
+      var rec = (state.loans || []).filter(function (r) { return r.row === row; })[0];
+      if (!rec) return;
+      if (!confirm(rec.date + ' · ' + rec.name + ' ' + rec.type + ' ' + wonW(rec.amount) + ' 기록을 삭제할까요?\n삭제하면 잔액이 다시 계산돼요.')) return;
+      mutate({ action: 'deleteLoan', row: row }).then(function (ok) { if (ok) { closeSheet(); toast('기록을 삭제했어요'); } });
+    }
+
+    /* ── 리스 ── */
+    function setLeaseFilter(f) { ui.leaseFilter = f; render(); }
+    function renderLease() {
+      var cars = (state.cars || []).slice();
+      var active = cars.filter(function (c) { return !c.expired; });
+      var expired = cars.filter(function (c) { return c.expired; });
+      active.sort(function (a, b) { return b.unpaidAmount - a.unpaidAmount; });
+      expired.sort(function (a, b) { return a.driverName.localeCompare(b.driverName, 'ko'); });
+      var html = '<div class="mini-stats">'
+        + '<div class="mini-stat"><span>운행중 리스</span><b>' + active.length + '대</b><small>계약만료 ' + expired.length + '대</small></div>'
+        + '<div class="mini-stat"><span>실시간 미납 추정</span><b class="red">' + won(state.summary.unpaidEstimate) + '원</b><small>오늘 기준 누적</small></div>'
+        + '</div>';
+      html += '<div class="chips">'
+        + chip('전체 ' + cars.length, ui.leaseFilter === 'all', "setLeaseFilter('all')")
+        + chip('운행중 ' + active.length, ui.leaseFilter === 'active', "setLeaseFilter('active')")
+        + chip('계약만료 ' + expired.length, ui.leaseFilter === 'expired', "setLeaseFilter('expired')")
+        + '</div>';
+      var list = ui.leaseFilter === 'active' ? active : (ui.leaseFilter === 'expired' ? expired : active.concat(expired));
+      html += '<div class="list">';
+      if (!list.length) html += '<div class="empty">표시할 차량이 없어요</div>';
+      list.forEach(function (c) {
+        var badge = '';
+        if (c.expired) badge = '<span class="pill pill-gray">계약만료</span>';
+        else if (c.daysToEnd !== null && c.daysToEnd !== undefined && c.daysToEnd <= 7) badge = '<span class="pill pill-red">⚠️ D-' + c.daysToEnd + '</span>';
+        else if (c.daysToEnd !== null && c.daysToEnd !== undefined && c.daysToEnd <= 14) badge = '<span class="pill pill-orange">D-' + c.daysToEnd + '</span>';
+        else if (c.daysToEnd !== null && c.daysToEnd !== undefined && c.daysToEnd <= 30) badge = '<span class="pill pill-yellow">D-' + c.daysToEnd + '</span>';
+        else if (c.daysToEnd !== null && c.daysToEnd !== undefined) badge = '<span class="pill pill-green">운행중</span>';
+        else badge = '<span class="pill pill-green">운행중</span>';
+        html += '<button type="button" class="row lease-card' + (c.expired ? ' dim-card' : '') + '" onclick="openLeaseCarDetail(' + c.row + ')">'
+          + '<div class="lc-top"><span class="car-no">🚗 ' + esc(c.carNumber || '-') + '</span>' + badge + '</div>'
+          + '<div class="lc-mid"><span class="lc-name">' + esc(c.driverName) + '</span><span class="lc-day">' + wonW(c.dayAmount) + ' /일</span></div>';
+        if (!c.expired) {
+          html += '<div class="lc-unpaid"><span>' + (c.unpaidDays > 0 ? esc(c.unpaidStart) + ' ~ (' + c.unpaidDays + '일)' : '미납 없음') + '</span><b>' + wonW(c.unpaidAmount) + '</b></div>';
+        } else {
+          html += '<div class="lc-unpaid dim"><span>계약 만료 · 정산 종료</span><b>—</b></div>';
+        }
+        html += '<div class="lc-foot"><span>계약 ' + esc(c.startDate) + ' ~ ' + esc(c.endDate) + '</span><span>' + esc(c.leaseCompany || '-') + '</span></div>'
+          + '</button>';
+      });
+      html += '</div>';
+      html += '<button type="button" class="fab" onclick="openLeaseCarForm(null)" aria-label="리스 차량 추가">＋</button>';
+      $('view').innerHTML = html;
+    }
+    function openLeaseCarDetailByName(name) {
+      var c = (state.cars || []).filter(function (x) { return x.driverName === name; })[0];
+      if (c) openLeaseCarDetail(c.row); else toast('해당 기사의 리스 차량이 없어요');
+    }
+    function openLeaseCarDetail(row) {
+      var c = (state.cars || []).filter(function (x) { return x.row === row; })[0];
+      if (!c) return;
+      var logs = (state.leaseLogs || []).filter(function (r) { return r.name === c.driverName; }).sort(function (a, b) { if (a.date === b.date) return b.row - a.row; return a.date < b.date ? 1 : -1; });
+      var h = '<div class="sheet-head"><div class="sheet-title">🚗 ' + esc(c.carNumber || '-') + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      h += '<div class="car-head"><div><b>' + esc(c.driverName) + '</b> <span class="pill ' + (c.expired ? 'pill-gray' : 'pill-green') + '">' + (c.expired ? '계약만료' : '운행중') + '</span></div><span class="lc-day">' + wonW(c.dayAmount) + ' /일</span></div>';
+      h += '<div class="kv">'
+        + '<div><span>보험</span><b>' + esc(c.insurance || '-') + '</b></div>'
+        + '<div><span>리스회사</span><b>' + esc(c.leaseCompany || '-') + '</b></div>'
+        + '<div><span>계약기간</span><b>' + esc(c.startDate) + ' ~ ' + esc(c.endDate) + '</b></div>'
+        + '<div><span>비고</span><b>' + esc(c.remarks || '-') + '</b></div>'
+        + '</div>';
+      if (!c.expired) {
+        h += '<div class="unpaid-box"><span>누적 미납 (' + esc(state.today || '') + ' 기준)</span><b>' + esc(c.unpaidStart) + ' ~ (' + c.unpaidDays + '일)</b><strong>' + wonW(c.unpaidAmount) + '</strong></div>';
+        h += '<button type="button" class="btn btn-purple" onclick="openLeaseDeductSheet(this.dataset.name)" data-name="' + esc(c.driverName) + '">✅ 리스비 완납 정산하기</button>';
+      }
+      h += '<h3 class="sheet-sub">리스비 정산 이력 <span>' + logs.length + '건</span></h3>';
+      if (!logs.length) h += '<div class="empty">정산 이력이 없어요</div>';
+      else {
+        h += '<div class="hist-list">';
+        logs.slice(0, 40).forEach(function (l) {
+          h += '<div class="hist-item"><div class="hist-main">'
+            + '<div class="hi-top"><span>' + shortDate(l.date) + ' · ' + esc(l.admin || '-') + ' · ' + l.days + '일분</span><b>' + wonW(l.amount) + '</b></div>'
+            + '<div class="hi-sub">' + esc(l.unpaidStart) + ' ~ ' + esc(l.completeDate) + ' 완납</div>'
+            + '</div><button type="button" class="icon-btn" onclick="deleteLeaseLog(' + l.row + ')" title="삭제">🗑</button></div>';
+        });
+        h += '</div>';
+      }
+      h += '<div class="quick2">'
+        + '<button type="button" class="btn btn-ghost" onclick="openLeaseCarForm(' + row + ')">✏️ 차량 정보 수정</button>'
+        + '<button type="button" class="btn btn-danger-ghost" onclick="deleteLeaseCar(' + row + ')">🗑 차량 삭제</button>'
+        + '</div>';
+      openSheet(h);
+    }
+    function deleteLeaseLog(row) {
+      var l = (state.leaseLogs || []).filter(function (x) { return x.row === row; })[0];
+      if (!l) return;
+      if (!confirm(l.name + ' · ' + l.date + ' · ' + l.days + '일분 ' + wonW(l.amount) + ' 정산 기록을 삭제할까요?\n삭제하면 리스비 잔액이 다시 계산돼요.')) return;
+      mutate({ action: 'deleteLeaseDeduction', row: row }).then(function (ok) { if (ok) { closeSheet(); toast('정산 기록을 삭제했어요'); } });
+    }
+    function deleteLeaseCar(row) {
+      var c = (state.cars || []).filter(function (x) { return x.row === row; })[0];
+      if (!c) return;
+      if (!confirm('🚗 ' + c.carNumber + ' (' + c.driverName + ') 차량을 리스차량관리에서 삭제할까요?\n리스비 정산 이력은 그대로 남아요.')) return;
+      mutate({ action: 'deleteLeaseCar', row: row }).then(function (ok) { if (ok) { closeSheet(); toast('차량을 삭제했어요'); } });
+    }
+
+    /* ── 리스 차량 폼 ── */
+    function openLeaseCarForm(row) {
+      var rec = row ? (state.cars || []).filter(function (c) { return c.row === row; })[0] : null;
+      if (row && !rec) { toast('차량을 찾을 수 없어요'); return; }
+      editingCarRow = rec ? rec.row : null;
+      var today = state.today || todayStr();
+      var v = rec ? {
+        carNumber: rec.carNumber === '-' ? '' : rec.carNumber, driverName: rec.driverName,
+        startDate: rec.startDate === '-' ? '' : rec.startDate, endDate: rec.endDate === '-' ? '' : rec.endDate,
+        dayAmount: rec.dayAmount, insurance: rec.insurance === '-' ? '' : rec.insurance,
+        leaseCompany: rec.leaseCompany === '-' ? '' : rec.leaseCompany, remarks: rec.remarks === '-' ? '' : rec.remarks,
+        status: rec.rawStatus === '만료숨김' ? '만료숨김' : '운행중'
+      } : { carNumber: '', driverName: '', startDate: today, endDate: addDaysStr(today, 365), dayAmount: '', insurance: '', leaseCompany: '', remarks: '', status: '운행중' };
+      var h = '<div class="sheet-head"><div class="sheet-title">' + (rec ? '리스 차량 정보 수정' : '리스 차량 등록') + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      h += '<form onsubmit="return submitLeaseCarForm(event)" class="form">';
+      h += '<div class="form2"><div class="field"><label>🚗 차량 번호</label><input id="cCar" class="inp" required placeholder="예: 12가3456" value="' + esc(v.carNumber) + '"></div>'
+        + '<div class="field"><label>👤 배정 기사</label><input id="cDriver" class="inp" list="driverNames" required placeholder="기사명" value="' + esc(v.driverName) + '"></div></div>';
+      h += '<div class="form2"><div class="field"><label>📅 리스 시작일</label><input id="cStart" class="inp" type="date" required value="' + esc(v.startDate) + '"></div>'
+        + '<div class="field"><label>📅 리스 종료일</label><input id="cEnd" class="inp" type="date" required value="' + esc(v.endDate) + '"></div></div>';
+      h += '<div class="field"><label>💰 일일 리스 차감 정산금 (원)</label><input id="cDay" class="inp amt" type="number" inputmode="numeric" min="1" step="1" required placeholder="예: 28200" value="' + esc(v.dayAmount) + '"></div>';
+      h += '<div class="form2"><div class="field"><label>🛡️ 보험 정보</label><input id="cIns" class="inp" placeholder="예: 만24세 DB" value="' + esc(v.insurance) + '"></div>'
+        + '<div class="field"><label>🏢 리스 제휴 회사</label><input id="cComp" class="inp" placeholder="예: 비에스온" value="' + esc(v.leaseCompany) + '"></div></div>';
+      if (rec) {
+        h += '<div class="field"><label>계약 상태</label><select id="cStatus" class="inp">'
+          + '<option value="운행중"' + (v.status === '운행중' ? ' selected' : '') + '>운행중</option>'
+          + '<option value="만료숨김"' + (v.status === '만료숨김' ? ' selected' : '') + '>만료숨김 (계약만료 처리)</option>'
+          + '</select></div>';
+      }
+      h += '<div class="field"><label>📝 비고</label><input id="cRemarks" class="inp" placeholder="차량 메모" value="' + esc(v.remarks) + '"></div>';
+      h += '<button type="submit" class="btn btn-blue" id="cSubmit">' + (rec ? '수정 저장' : '리스 차량 등록하기') + '</button>';
+      h += '</form>';
+      openSheet(h);
+    }
+    function submitLeaseCarForm(e) {
+      e.preventDefault();
+      var payload = {
+        action: editingCarRow ? 'updateLeaseCar' : 'addLeaseCar',
+        carNumber: $('cCar').value.trim(),
+        driverName: $('cDriver').value.trim(),
+        startDate: $('cStart').value,
+        endDate: $('cEnd').value,
+        dayAmount: Number($('cDay').value),
+        insurance: $('cIns').value.trim(),
+        leaseCompany: $('cComp').value.trim(),
+        remarks: $('cRemarks').value.trim()
+      };
+      if (editingCarRow) payload.row = editingCarRow;
+      if ($('cStatus')) payload.status = $('cStatus').value;
+      if (!payload.carNumber) { toast('차량 번호를 입력해 주세요'); return false; }
+      if (!payload.driverName) { toast('배정 기사 성명을 입력해 주세요'); return false; }
+      if (!payload.startDate || !payload.endDate) { toast('계약 기간을 입력해 주세요'); return false; }
+      if (payload.endDate < payload.startDate) { toast('종료일은 시작일보다 빠를 수 없어요'); return false; }
+      if (!(payload.dayAmount > 0)) { toast('일일 리스 차감 금액을 입력해 주세요'); return false; }
+      var btn = $('cSubmit'); btn.disabled = true;
+      var wasEdit = !!editingCarRow;
+      mutate(payload).then(function (ok) {
+        if (ok) { closeSheet(); toast(wasEdit ? '차량 정보를 수정했어요' : '리스 차량을 등록했어요'); }
+        else if (btn) btn.disabled = false;
+      });
+      return false;
+    }
+
+    /* ── 리스비 완납 정산 ── */
+    function openLeaseDeductSheet(preName) {
+      var cars = (state.cars || []).filter(function (c) { return !c.expired; });
+      if (!cars.length) { toast('운행중인 리스 차량이 없어요'); return; }
+      var first = cars.filter(function (c) { return c.driverName === preName; })[0] || cars[0];
+      var h = '<div class="sheet-head"><div class="sheet-title">🗓️ 리스비 완납 정산</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      h += '<div class="field"><label>차량 · 기사</label><select id="dCar" class="inp" onchange="onDeductCarChange()">'
+        + cars.map(function (c) { return '<option value="' + c.row + '"' + (c.row === first.row ? ' selected' : '') + '>' + esc(c.driverName) + ' · ' + esc(c.carNumber) + ' (' + wonW(c.dayAmount) + '/일)</option>'; }).join('')
+        + '</select></div>';
+      h += '<div class="unpaid-box" id="dInfo"></div>';
+      h += '<div class="field" style="margin-top:10px"><label>완납 기준일 (이 날짜까지 일괄 완납)</label><input id="dDate" class="inp" type="date" value="' + esc(state.today || todayStr()) + '" onchange="calcDeduct()" oninput="calcDeduct()"></div>';
+      h += '<p style="font-size:10px;color:#8B7BB3;margin-top:4px">※ 지정한 날짜까지의 미납 리스비가 자동 계산되어 완납 처리돼요.</p>';
+      h += '<div id="dPreview" class="preview"></div>';
+      h += '<button type="button" class="btn btn-purple" id="dBtn" onclick="submitDeduct()">완납 처리</button>';
+      openSheet(h);
+      calcDeduct();
+    }
+    function pickedDeductCar() {
+      var sel = $('dCar'); if (!sel) return null;
+      var row = Number(sel.value);
+      return (state.cars || []).filter(function (c) { return c.row === row; })[0] || null;
+    }
+    function calcDeduct() {
+      var c = pickedDeductCar(); if (!c) return;
+      var info = $('dInfo');
+      info.innerHTML = '<span>누적 미납 (' + esc(state.today || '') + ' 기준)</span><b>' + esc(c.unpaidStart) + ' ~ (' + c.unpaidDays + '일)</b><strong>' + wonW(c.unpaidAmount) + '</strong>';
+      var d = $('dDate'); if (!d) return;
+      d.min = c.unpaidStart;
+      var pv = $('dPreview'), btn = $('dBtn');
+      if (!d.value || d.value < c.unpaidStart) {
+        pv.innerHTML = '<span class="warn">기준일은 미납 시작일(' + esc(c.unpaidStart) + ')보다 빠를 수 없어요.</span>';
+        btn.disabled = true; btn.textContent = '완납 처리'; return;
+      }
+      var days = daysInclusive(c.unpaidStart, d.value);
+      var total = days * c.dayAmount;
+      pv.innerHTML = '총 <b>' + days + '일분</b> · <b>' + wonW(total) + '</b> 차감 예정';
+      btn.disabled = days < 1;
+      btn.textContent = days + '일분 ' + wonW(total) + ' 완납 처리';
+    }
+    function onDeductCarChange() {
+      var c = pickedDeductCar(); if (!c) return;
+      $('dDate').value = state.today || todayStr();
+      calcDeduct();
+    }
+    function submitDeduct() {
+      var c = pickedDeductCar(); if (!c) return;
+      var d = $('dDate').value;
+      var days = daysInclusive(c.unpaidStart, d);
+      var total = days * c.dayAmount;
+      if (days < 1) { toast('완납 기준일을 확인해 주세요'); return; }
+      if (!confirm(c.driverName + ' 기사님\n' + c.unpaidStart + ' ~ ' + d + ' 총 ' + days + '일분 리스비 ' + wonW(total) + '을 완납 공제 처리할까요?')) return;
+      var b = $('dBtn'); b.disabled = true;
+      mutate({ action: 'addLeaseDeduction', name: c.driverName, carNumber: c.carNumber, unpaidStart: c.unpaidStart, completeDate: d, days: days, dayAmount: c.dayAmount }).then(function (ok) {
+        if (ok) { closeSheet(); toast(c.driverName + ' 기사님 ' + days + '일분 완납 완료'); }
+        else { b.disabled = false; calcDeduct(); }
+      });
+    }
+
+    /* ── 설정 ── */
+    function installCardHTML() {
+      var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      var canPrompt = !!deferredPrompt;
+      var h = '<div class="card install-card" id="installCard">'
+        + '<div class="install-ico">📲</div>'
+        + '<div class="install-t"><b>앱 설치 (홈 화면에 추가)</b><span>' + (installed ? '이미 앱으로 설치되어 있어요.' : '홈 화면에 아이콘을 추가하면 앱처럼 바로 열려요.') + '</span></div>';
+      if (!installed) {
+        if (canPrompt) h += '<button type="button" class="btn btn-gold" onclick="doInstall()">📲 홈 화면에 추가</button>';
+        h += '<div class="install-how"><b>안드로이드</b> · Chrome 우측 상단 ⋮ → <em>앱 설치</em> 또는 <em>홈 화면에 추가</em><br><b>아이폰</b> · Safari 하단 공유 <em>□↑</em> → <em>홈 화면에 추가</em></div>';
+      }
+      h += '</div>';
+      return h;
+    }
+    function doInstall() {
+      if (!deferredPrompt) { toast('브라우저 메뉴의 "홈 화면에 추가"를 이용해 주세요'); return; }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () { deferredPrompt = null; render(); });
+    }
+    function openInBrowser() {
+      var url = 'https://dnjfao286-design.github.io/branch-loan-manager/';
+      if (/android/i.test(navigator.userAgent || '')) {
+        location.href = 'intent://dnjfao286-design.github.io/branch-loan-manager/#Intent;scheme=https;package=com.android.chrome;end';
+      } else {
+        copyText(url);
+        toast('링크를 복사했어요. 사파리 주소창에 붙여넣어 열어 주세요.', 3600);
+      }
+    }
+    function manualRecalc() {
+      if (!confirm('시트의 잔액을 지금 시각 기준으로 다시 계산할까요?\n(기존 앱과 같은 자동계산 로직이 실행돼요)')) return;
+      toast('잔액을 다시 계산하는 중…', 1600);
+      mutate({ action: 'recalc' }).then(function (ok) { if (ok) toast('잔액을 다시 계산했어요'); });
+    }
+    function renderMore() {
+      var s = state.summary || {};
+      var html = '<div class="card profile-card">'
+        + '<img class="profile-ava" src="./icon-192.png" alt="">'
+        + '<div class="profile-t"><b>정승우</b><span>지사 대여금 관리 · 최고관리자</span></div>'
+        + '<button type="button" class="btn btn-ghost sm" onclick="doLogout()">로그아웃</button>'
+        + '</div>';
+      html += '<div class="card"><div class="card-h">📊 데이터 현황</div>'
+        + '<div class="kv">'
+        + '<div><span>대여금 원장</span><b>' + (s.loanCount || 0) + '건</b></div>'
+        + '<div><span>리스 차량</span><b>' + (s.totalCars || 0) + '대 · 운행 ' + (s.activeCars || 0) + '대</b></div>'
+        + '<div><span>리스비 정산이력</span><b>' + (s.leaseLogCount || 0) + '건</b></div>'
+        + '<div><span>마지막 동기화</span><b>' + (stateTs ? timeAgo(stateTs) : '-') + '</b></div>'
+        + '</div>'
+        + '<button type="button" class="btn btn-ghost" onclick="manualRefresh()">🔄 지금 새로고침</button>'
+        + '<button type="button" class="btn btn-ghost" onclick="manualRecalc()">🧮 잔액 다시 계산 (시트 재계산)</button>'
+        + '</div>';
+      html += installCardHTML();
+      html += '<div class="card note-card"><div class="card-h">ℹ️ 안내</div>'
+        + '<p>기존 「지사 대여금 관리 시스템」의 Google 시트를 그대로 사용해요. 여기서 등록·수정·삭제한 내용은 시트에 바로 반영되고 잔액이 자동 재계산돼요.</p>'
+        + '<p class="app-url">dnjfao286-design.github.io/branch-loan-manager · v' + APP_VERSION + '</p></div>';
+      $('view').innerHTML = html;
+    }
+
+    /* ── 시트 공통 ── */
+    function openSheet(html) {
+      $('sheet').innerHTML = html;
+      $('sheetBack').hidden = false;
+      document.body.classList.add('no-scroll');
+      $('sheet').scrollTop = 0;
+    }
+    function closeSheet() {
+      $('sheetBack').hidden = true;
+      $('sheet').innerHTML = '';
+      document.body.classList.remove('no-scroll');
+    }
+    function pushRoot() { try { history.pushState({ bl: 'root' }, ''); } catch (e) {} }
+    function onBack() {
+      if (!$('sheetBack').hidden) { closeSheet(); pushRoot(); return; }
+      if ($('app').hidden) return;
+      if (currentTab !== 'home') { currentTab = 'home'; render(); pushRoot(); return; }
+      var now = Date.now();
+      if (now - lastBackAt < 2000) { lastBackAt = 0; try { history.back(); } catch (e) {} return; }
+      lastBackAt = now;
+      toast('한 번 더 누르면 앱을 종료해요');
+      pushRoot();
+    }
+
+    /* ── 초기화 ── */
+    (function init() {
+      $('bottomNav').addEventListener('click', onTabClick);
+      $('keypad').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button[data-key]') : null;
+        if (b) pressKey(b.getAttribute('data-key'));
+      });
+      $('pinInput').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6); });
+      $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') doUnlock(); });
+      $('btnUnlock').addEventListener('click', doUnlock);
+      $('btnRefresh').addEventListener('click', manualRefresh);
+      $('sheetBack').addEventListener('click', function (e) { if (e.target === $('sheetBack')) closeSheet(); });
+
+      if (/KAKAOTALK/i.test(navigator.userAgent || '')) $('kakaoBar').hidden = false;
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (state) render();
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (state) render();
+        toast('📲 앱 설치 완료! 홈 화면 아이콘으로 바로 열 수 있어요.', 3600);
+      });
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+      }
+
+      try { history.pushState({ bl: 'root' }, ''); } catch (e) {}
+      window.addEventListener('popstate', onBack);
+
+      var saved = '';
+      try { saved = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
+      if (/^\d{6}$/.test(saved)) {
+        $('pinInput').value = saved;
+        $('savePin').checked = true;
+        enterApp(saved);
+      } else {
+        setTimeout(function () { try { $('pinInput').focus(); } catch (e) {} }, 200);
+      }
+    })();
+  </script>
+</body>
+</html>
