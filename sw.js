@@ -1,6 +1,6 @@
-/* 지사 대여금 관리 PWA 서비스 워커 v1 */
-var CACHE_NAME = 'branch-loan-manager-v1';
-var PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+/* 지사 대여금 관리 PWA 서비스 워커 v2 */
+var CACHE_NAME = 'branch-loan-manager-v2';
+var PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

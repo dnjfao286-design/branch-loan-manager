@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://dnjfao286-design.github.io/branch-loan-manager/">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -355,37 +355,101 @@
     .skeleton { padding: 20px 4px; text-align: center; color: #5F6E8A; font-size: 12px; }
     .skeleton .sk-line { height: 16px; border-radius: 8px; background: #18243E; margin: 10px auto; animation: pulse 1.2s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+    /* ── v2: 계정 로그인 ── */
+    .auth-tabs { display: flex; gap: 6px; background: #0C1425; border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-top: 16px; }
+    .auth-tab { flex: 1; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 800; padding: 9px 4px; border-radius: 10px; }
+    .auth-tab.on { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; }
+    .auth-fields { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .auth-inp { width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--line); background: #0C1425; color: var(--ink); padding: 0 14px; font-size: 15px; font-weight: 600; outline: none; }
+    .auth-inp:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.18); }
+    .auth-inp::placeholder { color: #55627B; font-weight: 500; font-size: 13px; }
+    .user-chip { border: 1px solid var(--line); background: var(--card); color: var(--gold-2); font-size: 11px; font-weight: 800; padding: 0 9px; height: 30px; border-radius: 999px; white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── v2: 음수 잔액 경고 ── */
+    .neg-banner { margin-top: 10px; background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.45); border-radius: 14px; padding: 11px 13px; }
+    .neg-banner .nb-title { font-size: 12px; font-weight: 900; color: #FCA5A5; line-height: 1.45; }
+    .neg-banner .nb-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .neg-banner .nb-item { font-size: 11px; font-weight: 700; color: #E8C4C4; background: rgba(248,113,113,0.12); border-radius: 8px; padding: 3px 8px; }
+    .neg-banner .nb-item b { color: var(--red); font-weight: 900; }
+    .neg-tag { color: var(--red); font-weight: 800; }
+    .row-amt.red { color: var(--red); }
+    .db-item b.red { color: var(--red); }
+
+    /* ── v2: 리스비 빠른 선택 ── */
+    .quick-deduct { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .qd-btn { border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 800; padding: 12px 4px; border-radius: 12px; }
+    .qd-btn.on { background: rgba(124,58,237,0.28); border-color: rgba(192,132,252,0.7); color: #F3E8FF; }
+    .ded-range { font-size: 12px; font-weight: 700; }
+    .ded-total { font-size: 14px; font-weight: 900; margin-top: 4px; color: #fff; }
+    .ded-note { font-size: 10px; font-weight: 600; color: #B7A6D6; margin-top: 4px; }
+
+    /* ── v2: 작업 알림 배너 ── */
+    .push-banner { display: flex; align-items: center; gap: 10px; margin-top: 12px; background: linear-gradient(180deg, #1A2440 0%, #131C31 100%); border: 1px solid rgba(229,184,91,0.4); border-radius: 16px; padding: 12px 12px; }
+    .push-banner.on { border-color: rgba(52,211,153,0.35); }
+    .push-banner .pb-ic { font-size: 20px; flex-shrink: 0; }
+    .push-banner .pb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .push-banner .pb-txt b { font-size: 13px; font-weight: 900; color: var(--gold-2); }
+    .push-banner.on .pb-txt b { color: #6EE7B7; }
+    .push-banner .pb-txt span { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .push-banner .pb-btn { flex-shrink: 0; border: 0; border-radius: 10px; padding: 9px 11px; background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; font-size: 12px; font-weight: 900; }
+    .push-note { margin-top: 6px; font-size: 11px; color: #FCA5A5; padding: 0 4px; line-height: 1.45; }
   </style>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: 'dbaf1f37-27d4-4ed2-9366-93d201be9c8b',
+          serviceWorkerParam: { scope: '/team-attack-rider/push/onesignal/' },
+          serviceWorkerPath: 'team-attack-rider/push/onesignal/OneSignalSDKWorker.js'
+        });
+      } catch (e) {}
+    });
+  </script>
 </head>
 <body>
 
-  <!-- 잠금 화면 -->
+  <!-- 로그인 화면 -->
   <div id="lockScreen" class="lock-screen">
     <div class="lock-card">
       <img src="./icon-192.png" class="lock-avatar" alt="">
       <div class="lock-title">지사 대여금 관리</div>
       <div class="lock-sub">대여금 · 리스비 통합 원장</div>
-      <div class="pin-wrap">
-        <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN 6자리">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tabAccount" class="auth-tab on" onclick="setAuthTab('account')">👤 계정 로그인</button>
+        <button type="button" id="tabPin" class="auth-tab" onclick="setAuthTab('pin')">🔢 PIN 로그인</button>
       </div>
-      <label class="check-row"><input type="checkbox" id="savePin" checked> 이 기기에 PIN 저장 (다음부터 자동 잠금 해제)</label>
+      <div id="authAccount">
+        <div class="auth-fields">
+          <input id="loginId" class="auth-inp" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="아이디 (예: dnjfao286, 이민기)">
+          <input id="loginPw" class="auth-inp" type="password" autocomplete="current-password" placeholder="비밀번호">
+        </div>
+        <label class="check-row"><input type="checkbox" id="saveAuth" checked> 이 기기에 자동 로그인 (아이디·비밀번호 저장)</label>
+      </div>
+      <div id="authPin" hidden>
+        <div class="pin-wrap">
+          <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN 6자리 (최고관리자)">
+        </div>
+        <label class="check-row"><input type="checkbox" id="savePin" checked> 이 기기에 PIN 저장 (다음부터 자동 로그인)</label>
+        <div class="keypad" id="keypad">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" class="key-ghost" tabindex="-1">0</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="del" class="key-del">⌫</button>
+        </div>
+      </div>
       <div id="lockError" class="lock-error" hidden></div>
-      <button id="btnUnlock" class="btn btn-gold lock-btn" type="button">잠금 해제</button>
-      <div class="keypad" id="keypad">
-        <button type="button" data-key="1">1</button>
-        <button type="button" data-key="2">2</button>
-        <button type="button" data-key="3">3</button>
-        <button type="button" data-key="4">4</button>
-        <button type="button" data-key="5">5</button>
-        <button type="button" data-key="6">6</button>
-        <button type="button" data-key="7">7</button>
-        <button type="button" data-key="8">8</button>
-        <button type="button" data-key="9">9</button>
-        <button type="button" class="key-ghost" tabindex="-1">0</button>
-        <button type="button" data-key="0">0</button>
-        <button type="button" data-key="del" class="key-del">⌫</button>
-      </div>
-      <div class="lock-foot">🔒 이 기기에만 PIN이 저장돼요 · 잠금은 로그아웃할 때 풀려요</div>
+      <button id="btnAuth" class="btn btn-gold lock-btn" type="button">로그인</button>
+      <div id="authFoot" class="lock-foot">🔒 로그인 정보는 이 기기에만 저장돼요 · 로그아웃하면 삭제돼요</div>
     </div>
   </div>
 
@@ -401,6 +465,7 @@
         <h1>지사 대여금 관리</h1>
         <div id="syncText" class="sync-text">불러오는 중…</div>
       </div>
+      <button id="userChip" class="user-chip" type="button" onclick="setTab('more')" aria-label="내 계정">-</button>
       <button id="btnRefresh" class="top-btn" type="button" aria-label="새로고침">↻</button>
     </header>
     <main id="view"><div class="skeleton"><div class="sk-line" style="width:70%"></div><div class="sk-line" style="width:90%"></div><div class="sk-line" style="width:60%"></div></div></main>
@@ -421,11 +486,15 @@
   <script>
     var API_URL = 'https://script.google.com/macros/s/AKfycbxydWHoO224k1DFZOWzs6cYzocTJY3vpMJNfsbaUynFxKMQj40wrA-Z3nZub8ktUeZ-/exec';
     var PIN_KEY = 'bl_pin';
-    var CACHE_KEY = 'bl_state_v1';
+    var AUTH_KEY = 'bl_auth';
+    var USER_KEY = 'bl_user';
+    var CACHE_KEY = 'bl_state_v2';
     var TAB_KEY = 'bl_tab';
-    var APP_VERSION = '1.0.0';
+    var APP_VERSION = '2.0.0';
 
-    var activePin = '';
+    var activeAuth = null;   // { pin } 또는 { loginId, password }
+    var currentUser = null;  // { loginId, name, role, isOwner }
+    var authTab = 'account';
     var state = null;
     var stateTs = 0;
     var currentTab = 'home';
@@ -436,6 +505,9 @@
     var loanType = '지급';
     var editingLoanRow = null;
     var editingCarRow = null;
+    var deductMode = 'custom';
+    var deductSelected = null;
+    var pushState = { ready: false, granted: false, denied: false, tagged: false };
     var ui = { loanMode: 'drivers', loanSearch: '', showZero: false, loanTypeFilter: 'all', leaseFilter: 'all', ledgerLimit: 30 };
 
     function $(id) { return document.getElementById(id); }
@@ -514,7 +586,50 @@
     }
     function setSync(text) { $('syncText').textContent = text; }
 
-    /* ── 잠금 ── */
+    /* ── 로그인 / 인증 ── */
+    function getAuthPayload() {
+      if (!activeAuth) return {};
+      if (activeAuth.pin) return { pin: activeAuth.pin };
+      if (activeAuth.loginId !== undefined) return { loginId: activeAuth.loginId, password: activeAuth.password };
+      return {};
+    }
+    function withAuth(payload) {
+      var out = {};
+      var k;
+      for (k in payload) { if (Object.prototype.hasOwnProperty.call(payload, k)) out[k] = payload[k]; }
+      var a = getAuthPayload();
+      for (k in a) { if (Object.prototype.hasOwnProperty.call(a, k)) out[k] = a[k]; }
+      return out;
+    }
+    function persistUser() {
+      try {
+        if (currentUser) localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+        else localStorage.removeItem(USER_KEY);
+      } catch (e) {}
+    }
+    function applyUserChip() {
+      var el = $('userChip');
+      if (el) el.textContent = (currentUser && currentUser.name) ? currentUser.name : '-';
+    }
+    function setAuthTab(tab, silent) {
+      authTab = (tab === 'pin') ? 'pin' : 'account';
+      var ta = $('tabAccount'), tp = $('tabPin');
+      if (ta) ta.classList.toggle('on', authTab === 'account');
+      if (tp) tp.classList.toggle('on', authTab === 'pin');
+      var aa = $('authAccount'), ap = $('authPin');
+      if (aa) aa.hidden = authTab !== 'account';
+      if (ap) ap.hidden = authTab !== 'pin';
+      var btn = $('btnAuth');
+      if (btn) btn.textContent = authTab === 'account' ? '로그인' : 'PIN 잠금 해제';
+      var foot = $('authFoot');
+      if (foot) foot.textContent = authTab === 'account'
+        ? '🔒 로그인 정보는 이 기기에만 저장돼요 · 로그아웃하면 삭제돼요'
+        : '🔒 최고관리자(정승우) 전용 간편 PIN · 이 기기에만 저장돼요';
+      if (!silent) {
+        hideLockError();
+        setTimeout(function () { try { (authTab === 'account' ? $('loginId') : $('pinInput')).focus(); } catch (e) {} }, 60);
+      }
+    }
     function lockError(msg) {
       var e = $('lockError');
       if (!msg) { e.hidden = true; e.textContent = ''; }
@@ -529,59 +644,108 @@
     function pressKey(k) {
       var el = $('pinInput');
       if (k === 'del') { el.value = el.value.slice(0, -1); }
-      else if (k === 'ok') { doUnlock(); return; }
+      else if (k === 'ok') { doPinUnlock(); return; }
       else if (el.value.length < 6) { el.value += k; }
       hideLockError();
     }
-    function doUnlock() {
+    function doAccountLogin() {
+      var id = $('loginId').value.trim();
+      var pw = $('loginPw').value;
+      if (!id) { lockError('아이디를 입력해 주세요.'); shakeLock(); return; }
+      if (!pw) { lockError('비밀번호를 입력해 주세요.'); shakeLock(); return; }
+      var btn = $('btnAuth');
+      btn.disabled = true; btn.textContent = '확인 중…';
+      api({ action: 'login', loginId: id, password: pw }).then(function (res) {
+        btn.disabled = false; btn.textContent = '로그인';
+        if (res && res.ok && res.user) {
+          activeAuth = { loginId: id, password: pw };
+          currentUser = res.user;
+          try {
+            if ($('saveAuth').checked) localStorage.setItem(AUTH_KEY, JSON.stringify(activeAuth));
+            else localStorage.removeItem(AUTH_KEY);
+            localStorage.removeItem(PIN_KEY);
+          } catch (e) {}
+          persistUser();
+          $('loginPw').value = '';
+          enterApp();
+        } else {
+          lockError((res && res.message) || '아이디 또는 비밀번호가 일치하지 않습니다.');
+          shakeLock();
+        }
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = '로그인';
+        lockError('인터넷 연결을 확인해 주세요.');
+      });
+    }
+    function doPinUnlock() {
       var pin = $('pinInput').value.trim();
       if (!/^\d{6}$/.test(pin)) { lockError('PIN 6자리를 입력해 주세요.'); shakeLock(); return; }
-      var btn = $('btnUnlock');
+      var btn = $('btnAuth');
       btn.disabled = true; btn.textContent = '확인 중…';
       api({ action: 'checkPin', pin: pin }).then(function (res) {
-        btn.disabled = false; btn.textContent = '잠금 해제';
+        btn.disabled = false; btn.textContent = 'PIN 잠금 해제';
         if (res && res.ok) {
-          if ($('savePin').checked) { try { localStorage.setItem(PIN_KEY, pin); } catch (e) {} }
-          else { try { localStorage.removeItem(PIN_KEY); } catch (e) {} }
-          enterApp(pin);
+          activeAuth = { pin: pin };
+          currentUser = res.user || { loginId: 'dnjfao286', name: '정승우', role: '최고관리자', isOwner: true };
+          try {
+            if ($('savePin').checked) localStorage.setItem(PIN_KEY, pin); else localStorage.removeItem(PIN_KEY);
+            localStorage.removeItem(AUTH_KEY);
+          } catch (e) {}
+          persistUser();
+          enterApp();
         } else {
           lockError((res && res.message) || 'PIN이 일치하지 않습니다.');
           shakeLock();
           $('pinInput').value = '';
         }
       }).catch(function () {
-        btn.disabled = false; btn.textContent = '잠금 해제';
+        btn.disabled = false; btn.textContent = 'PIN 잠금 해제';
         lockError('인터넷 연결을 확인해 주세요.');
       });
     }
-    function enterApp(pin) {
-      activePin = pin;
+    function enterApp() {
       $('lockScreen').hidden = true;
       $('app').hidden = false;
       hideLockError();
+      applyUserChip();
       var c = readCache();
       if (c && c.state) { state = c.state; stateTs = c.ts || 0; }
       try { var t = localStorage.getItem(TAB_KEY); if (t === 'home' || t === 'loans' || t === 'lease' || t === 'more') currentTab = t; } catch (e) {}
       render();
       refreshState(false);
       $('btnRefresh').classList.add('spin');
+      initPushSdk();
+      if (currentUser && currentUser.isOwner) {
+        if (pushState.granted) tagOwnerSubscription();
+      } else {
+        clearOwnerTags();
+      }
     }
-    function forceLock(msg) {
-      activePin = '';
-      try { localStorage.removeItem(PIN_KEY); } catch (e) {}
-      state = null;
+    function forceLogout(msg) {
+      activeAuth = null;
+      currentUser = null;
+      try {
+        localStorage.removeItem(PIN_KEY);
+        localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(CACHE_KEY);
+      } catch (e) {}
+      state = null; stateTs = 0;
       closeSheet();
       $('app').hidden = true;
       $('lockScreen').hidden = false;
       $('pinInput').value = '';
-      $('savePin').checked = false;
+      $('loginPw').value = '';
       $('btnRefresh').classList.remove('spin');
+      clearOwnerTags();
+      applyUserChip();
       if (msg) lockError(msg); else hideLockError();
-      setTimeout(function () { try { $('pinInput').focus(); } catch (e) {} }, 120);
+      setAuthTab(authTab, true);
+      setTimeout(function () { try { (authTab === 'account' ? $('loginId') : $('pinInput')).focus(); } catch (e) {} }, 120);
     }
     function doLogout() {
-      if (!confirm('로그아웃할까요?\n다음에 열 때 PIN을 다시 입력해야 해요.')) return;
-      forceLock('로그아웃했어요. PIN을 다시 입력해 주세요.');
+      if (!confirm('로그아웃할까요?\n다음에 열 때 다시 로그인해야 해요.')) return;
+      forceLogout('로그아웃했어요. 다시 로그인해 주세요.');
     }
 
     /* ── 동기화 ── */
@@ -589,14 +753,15 @@
       if (refreshing) return;
       refreshing = true;
       $('btnRefresh').classList.add('spin');
-      api({ action: 'getState', pin: activePin }).then(function (res) {
+      api(withAuth({ action: 'getState' })).then(function (res) {
         refreshing = false;
         $('btnRefresh').classList.remove('spin');
         if (res && res.ok && res.state) {
+          if (res.user) { currentUser = res.user; persistUser(); applyUserChip(); }
           state = res.state; stateTs = Date.now(); writeCache(); render();
           if (!silent) setSync('동기화 ' + timeAgo(stateTs) + ' · ' + (state.today || '') + ' 기준');
-        } else if (res && res.reason === 'WRONG_PIN') {
-          forceLock('PIN이 변경되었어요. 다시 입력해 주세요.');
+        } else if (res && (res.reason === 'WRONG_PIN' || res.reason === 'AUTH_FAILED')) {
+          forceLogout('로그인 정보가 변경되었어요. 다시 로그인해 주세요.');
         } else {
           setSync('동기화 실패 — 저장된 데이터 표시 중');
           if (!silent) toast((res && res.message) || '동기화에 실패했어요');
@@ -613,14 +778,17 @@
       toast('최신 데이터를 불러오는 중…', 1400);
     }
     function mutate(payload) {
-      payload.pin = activePin;
-      return api(payload).then(function (res) {
+      return api(withAuth(payload)).then(function (res) {
         if (res && res.ok && res.state) {
+          if (res.user) { currentUser = res.user; persistUser(); applyUserChip(); }
           state = res.state; stateTs = Date.now(); writeCache(); render();
           setSync('방금 동기화 · ' + timeAgo(stateTs));
           return true;
         }
-        if (res && res.reason === 'WRONG_PIN') { forceLock('PIN이 변경되었어요. 다시 입력해 주세요.'); return false; }
+        if (res && (res.reason === 'WRONG_PIN' || res.reason === 'AUTH_FAILED')) {
+          forceLogout('로그인 정보가 변경되었어요. 다시 로그인해 주세요.');
+          return false;
+        }
         toast((res && res.message) || '저장에 실패했어요');
         return false;
       }).catch(function () { toast('인터넷 연결을 확인해 주세요'); return false; });
@@ -693,6 +861,82 @@
       }).join('');
     }
 
+    /* ── 음수 잔액 경고 ── */
+    function negLoanDrivers() {
+      return ((state && state.drivers) ? state.drivers : []).filter(function (d) { return Number(d.loanBalance) < 0; });
+    }
+    function negBannerHTML() {
+      var negs = negLoanDrivers();
+      if (!negs.length) return '';
+      var items = negs.map(function (d) { return '<span class="nb-item">' + esc(d.name) + ' <b>' + wonW(d.loanBalance) + '</b></span>'; }).join('');
+      return '<div class="neg-banner"><div class="nb-title">⚠️ 잔액이 마이너스입니다. 회수 금액(자릿수)을 확인해 주세요!</div><div class="nb-list">' + items + '</div></div>';
+    }
+
+    /* ── OneSignal 작업 알림 (소유자 정승우 전용) ── */
+    function withOneSignal(fn) {
+      if (!window.OneSignalDeferred) return;
+      window.OneSignalDeferred.push(function (OneSignal) { try { fn(OneSignal); } catch (e) {} });
+    }
+    function tagOwnerSubscription() {
+      withOneSignal(async function (OneSignal) {
+        try {
+          await OneSignal.User.addTags({ bl_app: 'branch_loan', bl_role: 'owner', bl_owner: '1' });
+          pushState.tagged = true;
+        } catch (e) {}
+      });
+    }
+    function clearOwnerTags() {
+      withOneSignal(function (OneSignal) {
+        try { OneSignal.User.removeTags(['bl_app', 'bl_role', 'bl_owner']); } catch (e) {}
+      });
+    }
+    function initPushSdk() {
+      if (!window.OneSignalDeferred) return;
+      withOneSignal(function (OneSignal) {
+        try {
+          pushState.ready = true;
+          var perm = !!(OneSignal.Notifications && OneSignal.Notifications.permission);
+          pushState.granted = perm;
+          pushState.denied = (!perm && window.Notification && Notification.permission === 'denied');
+          if (OneSignal.Notifications && OneSignal.Notifications.addEventListener) {
+            OneSignal.Notifications.addEventListener('permissionChange', function (granted) {
+              pushState.granted = !!granted;
+              pushState.denied = (!granted && !!(window.Notification && Notification.permission === 'denied'));
+              if (granted && currentUser && currentUser.isOwner) tagOwnerSubscription();
+              if (state) render();
+            });
+          }
+          if (currentUser && currentUser.isOwner && perm) tagOwnerSubscription();
+          if (state) render();
+        } catch (e) {}
+      });
+    }
+    function requestLoanPush() {
+      if (!window.OneSignalDeferred) { toast('알림 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+      withOneSignal(async function (OneSignal) {
+        try {
+          var ok = await OneSignal.Notifications.requestPermission();
+          pushState.granted = !!ok;
+          pushState.denied = (!ok && window.Notification && Notification.permission === 'denied');
+          if (ok) { tagOwnerSubscription(); toast('🔔 작업 알림을 받을 수 있어요!'); }
+          else if (pushState.denied) toast('알림이 차단되어 있어요. 브라우저 설정에서 허용해 주세요.');
+          else toast('알림 권한이 허용되지 않았어요.');
+          if (state) render();
+        } catch (e) { toast('알림 권한 요청에 실패했어요'); }
+      });
+    }
+    function pushBannerHTML() {
+      if (!currentUser || !currentUser.isOwner) return '';
+      if (pushState.granted) {
+        return '<div class="push-banner on"><span class="pb-ic">🔔</span><div class="pb-txt"><b>작업 알림 켜짐</b><span>다른 계정(예: 이민기님)이 대여금·리스비를 변경하면 이 휴대폰으로 알려드려요.</span></div></div>';
+      }
+      var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      var h = '<div class="push-banner"><span class="pb-ic">🔔</span><div class="pb-txt"><b>작업 알림 받기</b><span>다른 계정이 대여금·리스비를 변경하면 알림으로 알려드려요.</span></div><button type="button" class="pb-btn" onclick="requestLoanPush()">알림 받기</button></div>';
+      if (pushState.denied) h += '<div class="push-note">알림이 차단되어 있어요. 브라우저 주소창 왼쪽 설정에서 알림을 허용해 주세요.</div>';
+      if (ios) h += '<div class="push-note">아이폰은 홈 화면에 추가한 앱에서만 푸시 알림을 받을 수 있어요.</div>';
+      return h;
+    }
+
     /* ── 홈 ── */
     function renderHome() {
       var s = state.summary || {};
@@ -711,6 +955,7 @@
         + '<div class="mini-stat"><span>운행 리스</span><b>' + (s.activeCars || 0) + '대</b><small>전체 ' + (s.totalCars || 0) + '대</small></div>'
         + '<div class="mini-stat"><span>실시간 미납 추정</span><b class="red">' + won(s.unpaidEstimate) + '원</b><small>오늘 기준 누적</small></div>'
         + '</div>';
+      html += negBannerHTML();
       html += '<div class="sec-head"><h2>빠른 실행</h2></div>';
       html += '<div class="quick-grid">'
         + '<button type="button" class="quick-btn" onclick="openLoanForm(null,\'지급\')"><span class="quick-ico qi-green">💵</span><span><b>대여금 지급</b><small>신규 대여금 기록</small></span></button>'
@@ -718,6 +963,7 @@
         + '<button type="button" class="quick-btn" onclick="openLeaseCarForm(null)"><span class="quick-ico qi-blue">📝</span><span><b>리스 차량 등록</b><small>차량·일정산금 추가</small></span></button>'
         + '<button type="button" class="quick-btn" onclick="openLeaseDeductSheet()"><span class="quick-ico qi-purple">🗓️</span><span><b>리스비 완납</b><small>미납 일괄 정산</small></span></button>'
         + '</div>';
+      html += pushBannerHTML();
       html += '<div class="sec-head"><h2>📢 최근 통합 타임라인</h2><span class="sub">최근 10건</span></div>';
       html += tlHTML(tl);
       html += installCardHTML();
@@ -744,15 +990,19 @@
         + '<button type="button" class="' + (ui.loanMode === 'drivers' ? 'on' : '') + '" onclick="setLoanMode(\'drivers\')">기사별 잔액</button>'
         + '<button type="button" class="' + (ui.loanMode === 'ledger' ? 'on' : '') + '" onclick="setLoanMode(\'ledger\')">원장 내역 <span class="cnt">' + ((state.loans || []).length) + '</span></button>'
         + '</div>';
+      html += negBannerHTML();
       if (ui.loanMode === 'drivers') {
         html += '<div class="search-wrap"><input id="loanSearch" class="search" placeholder="🔍 기사·거래처 이름 검색" value="' + esc(ui.loanSearch) + '" oninput="onLoanSearch(this.value)"></div>';
         var list;
         if (ui.loanSearch) {
           list = (state.drivers || []).filter(function (d) { return d.name.indexOf(ui.loanSearch) >= 0; });
         } else {
-          list = (state.drivers || []).filter(function (d) { return ui.showZero || d.loanBalance > 0 || d.leaseBalance > 0; });
+          list = (state.drivers || []).filter(function (d) { return ui.showZero || d.loanBalance !== 0 || d.leaseBalance !== 0; });
         }
         list = list.slice().sort(function (a, b) {
+          var an = a.loanBalance < 0 ? 0 : 1, bn = b.loanBalance < 0 ? 0 : 1;
+          if (an !== bn) return an - bn;
+          if (an === 0) { return a.loanBalance - b.loanBalance; }
           if (b.loanBalance !== a.loanBalance) return b.loanBalance - a.loanBalance;
           if (b.total !== a.total) return b.total - a.total;
           return a.name.localeCompare(b.name, 'ko');
@@ -761,10 +1011,11 @@
         html += '<div class="list">';
         if (!list.length) html += '<div class="empty">표시할 기사가 없어요</div>';
         list.forEach(function (d) {
+          var neg = Number(d.loanBalance) < 0;
           html += '<button type="button" class="row driver-row" onclick="openDriverDetail(this.dataset.name)" data-name="' + esc(d.name) + '">'
             + '<div class="row-main"><div class="row-title">' + esc(d.name) + (d.isSuperOnly ? ' <span class="lockbadge">🔒</span>' : '') + '</div>'
-            + '<div class="row-sub">' + (d.leaseBalance > 0 ? '리스비 ' + wonW(d.leaseBalance) + ' · ' : '') + '권한 ' + esc(d.role || '일반') + '</div></div>'
-            + '<div class="row-right"><div class="row-amt ' + (d.loanBalance > 0 ? '' : 'dim') + '">' + wonW(d.loanBalance) + '</div><div class="row-chev">›</div></div>'
+            + '<div class="row-sub">' + (neg ? '<span class="neg-tag">⚠️ 음수 잔액</span> · ' : '') + (d.leaseBalance > 0 ? '리스비 ' + wonW(d.leaseBalance) + ' · ' : '') + '권한 ' + esc(d.role || '일반') + '</div></div>'
+            + '<div class="row-right"><div class="row-amt ' + (neg ? 'red' : (d.loanBalance > 0 ? '' : 'dim')) + '">' + wonW(d.loanBalance) + '</div><div class="row-chev">›</div></div>'
             + '</button>';
         });
         html += '</div>';
@@ -801,11 +1052,13 @@
       if (!d) { toast('기사를 찾을 수 없어요'); return; }
       var myLoans = (state.loans || []).filter(function (r) { return r.name === name; }).sort(function (a, b) { if (a.date === b.date) return b.row - a.row; return a.date < b.date ? 1 : -1; });
       var car = (state.cars || []).filter(function (c) { return c.driverName === name; })[0];
+      var negBal = Number(d.loanBalance) < 0;
       var h = '<div class="sheet-head"><div class="sheet-title">' + esc(name) + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
+      if (negBal) h += '<div class="neg-banner" style="margin:0 0 10px"><div class="nb-title">⚠️ 잔액이 마이너스입니다. 회수 금액(자릿수)을 확인해 주세요!</div><div class="nb-list"><span class="nb-item">' + esc(name) + ' 대여금 <b>' + wonW(d.loanBalance) + '</b></span></div></div>';
       h += '<div class="detail-bal">'
-        + '<div class="db-item"><span>대여금 잔액</span><b class="' + (d.loanBalance > 0 ? 'green' : 'dim') + '">' + wonW(d.loanBalance) + '</b></div>'
+        + '<div class="db-item"><span>대여금 잔액</span><b class="' + (negBal ? 'red' : (d.loanBalance > 0 ? 'green' : 'dim')) + '">' + wonW(d.loanBalance) + '</b></div>'
         + '<div class="db-item"><span>리스비 잔액</span><b class="' + (d.leaseBalance > 0 ? 'purple' : 'dim') + '">' + wonW(d.leaseBalance) + '</b></div>'
-        + '<div class="db-item total"><span>총 잔액</span><b>' + wonW(d.total) + '</b></div>'
+        + '<div class="db-item total"><span>총 잔액</span><b' + (Number(d.total) < 0 ? ' class="red"' : '') + '>' + wonW(d.total) + '</b></div>'
         + '</div>';
       h += '<div class="quick2">'
         + '<button type="button" class="btn btn-green" onclick="openLoanFor(this.dataset.name,\'지급\')" data-name="' + esc(name) + '">💵 지급 등록</button>'
@@ -814,10 +1067,12 @@
       if (car) {
         h += '<button type="button" class="btn btn-ghost" onclick="openLeaseCarDetail(' + car.row + ')">🛵 리스 차량 정보 보기 (' + esc(car.carNumber) + ')</button>';
       }
-      if (d.isSuperOnly) {
-        h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔓 최고관리자 보안 지정 해제</button>';
-      } else {
-        h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔒 최고관리자 전용 보안인원으로 지정</button>';
+      if (currentUser && currentUser.isOwner) {
+        if (d.isSuperOnly) {
+          h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔓 최고관리자 보안 지정 해제</button>';
+        } else {
+          h += '<button type="button" class="btn btn-ghost" onclick="toggleDriverRole(this.dataset.name,this.dataset.role)" data-name="' + esc(name) + '" data-role="' + esc(d.role) + '">🔒 최고관리자 전용 보안인원으로 지정</button>';
+        }
       }
       h += '<h3 class="sheet-sub">대여금 기록 <span>' + myLoans.length + '건</span></h3>';
       if (!myLoans.length) h += '<div class="empty">대여금 기록이 없어요</div>';
@@ -900,6 +1155,17 @@
       var remarks = $('fRemarks').value.trim();
       if (!name) { toast('이름을 입력해 주세요'); return false; }
       if (!(amount > 0)) { toast('금액을 1원 이상 입력해 주세요'); return false; }
+      if (loanType === '회수') {
+        var rec0 = editingLoanRow ? (state.loans || []).filter(function (r) { return r.row === editingLoanRow; })[0] : null;
+        var drv = (state.drivers || []).filter(function (d) { return d.name === name; })[0];
+        var curBal = drv ? (Number(drv.loanBalance) || 0) : 0;
+        var before = curBal;
+        if (rec0) before = rec0.type === '회수' ? curBal + rec0.amount : curBal - rec0.amount;
+        if (amount > before) {
+          var after = before - amount;
+          if (!confirm('현재 잔액보다 큰 금액입니다. 그대로 저장할까요?\n\n' + (rec0 ? '이 기록 제외 잔액' : '현재 잔액') + ': ' + wonW(before) + '\n회수 금액: ' + wonW(amount) + '\n저장 후 잔액: ' + wonW(after))) return false;
+        }
+      }
       var btn = $('fSubmit'); btn.disabled = true;
       var payload = editingLoanRow
         ? { action: 'updateLoan', row: editingLoanRow, name: name, type: loanType, amount: amount, date: date, remarks: remarks }
@@ -1079,55 +1345,99 @@
       var cars = (state.cars || []).filter(function (c) { return !c.expired; });
       if (!cars.length) { toast('운행중인 리스 차량이 없어요'); return; }
       var first = cars.filter(function (c) { return c.driverName === preName; })[0] || cars[0];
+      deductMode = 'custom';
+      deductSelected = null;
       var h = '<div class="sheet-head"><div class="sheet-title">🗓️ 리스비 완납 정산</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
       h += '<div class="field"><label>차량 · 기사</label><select id="dCar" class="inp" onchange="onDeductCarChange()">'
         + cars.map(function (c) { return '<option value="' + c.row + '"' + (c.row === first.row ? ' selected' : '') + '>' + esc(c.driverName) + ' · ' + esc(c.carNumber) + ' (' + wonW(c.dayAmount) + '/일)</option>'; }).join('')
         + '</select></div>';
       h += '<div class="unpaid-box" id="dInfo"></div>';
-      h += '<div class="field" style="margin-top:10px"><label>완납 기준일 (이 날짜까지 일괄 완납)</label><input id="dDate" class="inp" type="date" value="' + esc(state.today || todayStr()) + '" onchange="calcDeduct()" oninput="calcDeduct()"></div>';
-      h += '<p style="font-size:10px;color:#8B7BB3;margin-top:4px">※ 지정한 날짜까지의 미납 리스비가 자동 계산되어 완납 처리돼요.</p>';
+      h += '<div class="field" style="margin-top:12px"><label>빠른 선택 (가장 오래된 미납일부터 차감)</label>'
+        + '<div class="quick-deduct">'
+        + '<button type="button" class="qd-btn" id="qd1" onclick="setDeductMode(\'1d\')">하루치</button>'
+        + '<button type="button" class="qd-btn" id="qd7" onclick="setDeductMode(\'7d\')">일주일치</button>'
+        + '<button type="button" class="qd-btn" id="qdc" onclick="setDeductMode(\'custom\')">날짜 지정</button>'
+        + '</div></div>';
+      h += '<div id="dDateWrap" class="field" style="margin-top:10px"><label>완납 기준일 (이 날짜까지 일괄 완납)</label><input id="dDate" class="inp" type="date" value="' + esc(state.today || todayStr()) + '" onchange="calcDeduct()" oninput="calcDeduct()"></div>';
       h += '<div id="dPreview" class="preview"></div>';
       h += '<button type="button" class="btn btn-purple" id="dBtn" onclick="submitDeduct()">완납 처리</button>';
       openSheet(h);
-      calcDeduct();
+      setDeductMode('custom');
     }
     function pickedDeductCar() {
       var sel = $('dCar'); if (!sel) return null;
       var row = Number(sel.value);
       return (state.cars || []).filter(function (c) { return c.row === row; })[0] || null;
     }
+    function setDeductMode(m) {
+      deductMode = (m === '1d' || m === '7d') ? m : 'custom';
+      var c = pickedDeductCar(); if (!c) return;
+      var wrap = $('dDateWrap');
+      if (wrap) wrap.style.display = (deductMode === 'custom') ? '' : 'none';
+      if (deductMode === 'custom') {
+        var d = $('dDate');
+        var today = state.today || todayStr();
+        if (d) { d.min = c.unpaidStart; d.max = today; if (!d.value || d.value > today || d.value < c.unpaidStart) d.value = today; }
+      }
+      var btns = [['qd1', '1d'], ['qd7', '7d'], ['qdc', 'custom']];
+      for (var i = 0; i < btns.length; i++) { var el = $(btns[i][0]); if (el) el.classList.toggle('on', btns[i][1] === deductMode); }
+      calcDeduct();
+    }
     function calcDeduct() {
       var c = pickedDeductCar(); if (!c) return;
       var info = $('dInfo');
       info.innerHTML = '<span>누적 미납 (' + esc(state.today || '') + ' 기준)</span><b>' + esc(c.unpaidStart) + ' ~ (' + c.unpaidDays + '일)</b><strong>' + wonW(c.unpaidAmount) + '</strong>';
-      var d = $('dDate'); if (!d) return;
-      d.min = c.unpaidStart;
-      var pv = $('dPreview'), btn = $('dBtn');
-      if (!d.value || d.value < c.unpaidStart) {
-        pv.innerHTML = '<span class="warn">기준일은 미납 시작일(' + esc(c.unpaidStart) + ')보다 빠를 수 없어요.</span>';
-        btn.disabled = true; btn.textContent = '완납 처리'; return;
+      var pv = $('dPreview'), btn = $('dBtn'), d = $('dDate');
+      var today = state.today || todayStr();
+      if (d) { d.min = c.unpaidStart; d.max = today; }
+      var avail = Math.max(0, Number(c.unpaidDays) || 0);
+      var days = 0, complete = '', note = '';
+      if (deductMode === '1d') {
+        days = Math.min(1, avail);
+        complete = days > 0 ? c.unpaidStart : '';
+        if (avail > 1) note = '가장 오래된 미납일부터 1일만 선택했어요.';
+      } else if (deductMode === '7d') {
+        days = Math.min(7, avail);
+        complete = days > 0 ? addDaysStr(c.unpaidStart, days - 1) : '';
+        if (avail > 0 && avail < 7) note = '미납이 ' + avail + '일뿐이라 ' + avail + '일 모두 선택했어요.';
+        else if (avail > 7) note = '가장 오래된 미납일부터 7일을 선택했어요.';
+      } else {
+        var dv = d ? d.value : '';
+        if (!dv) { pv.innerHTML = '<span class="warn">완납 기준일을 선택해 주세요.</span>'; btn.disabled = true; btn.textContent = '완납 처리'; deductSelected = null; return; }
+        if (dv < c.unpaidStart) { pv.innerHTML = '<span class="warn">기준일은 미납 시작일(' + esc(c.unpaidStart) + ')보다 빠를 수 없어요.</span>'; btn.disabled = true; btn.textContent = '완납 처리'; deductSelected = null; return; }
+        if (dv > today) { pv.innerHTML = '<span class="warn">오늘(' + esc(today) + ') 이후 날짜는 선택할 수 없어요.</span>'; btn.disabled = true; btn.textContent = '완납 처리'; deductSelected = null; return; }
+        days = Math.min(daysInclusive(c.unpaidStart, dv), avail);
+        complete = dv;
       }
-      var days = daysInclusive(c.unpaidStart, d.value);
+      if (days < 1) {
+        pv.innerHTML = '<span class="warn">미납된 리스비가 없어요.</span>';
+        btn.disabled = true; btn.textContent = '완납 처리'; deductSelected = null; return;
+      }
       var total = days * c.dayAmount;
-      pv.innerHTML = '총 <b>' + days + '일분</b> · <b>' + wonW(total) + '</b> 차감 예정';
-      btn.disabled = days < 1;
+      deductSelected = { completeDate: complete, days: days, total: total };
+      pv.innerHTML = '<div class="ded-range">선택 기간 <b>' + esc(c.unpaidStart) + ' ~ ' + esc(complete) + '</b> · <b>' + days + '일</b></div>'
+        + '<div class="ded-total">총 <b>' + days + '일분 · ' + wonW(total) + '</b> 차감 예정</div>'
+        + (note ? '<div class="ded-note">' + esc(note) + '</div>' : '');
+      btn.disabled = false;
       btn.textContent = days + '일분 ' + wonW(total) + ' 완납 처리';
     }
     function onDeductCarChange() {
       var c = pickedDeductCar(); if (!c) return;
-      $('dDate').value = state.today || todayStr();
+      deductMode = 'custom';
+      var d = $('dDate'); if (d) d.value = state.today || todayStr();
+      var wrap = $('dDateWrap'); if (wrap) wrap.style.display = '';
+      var ids = ['qd1', 'qd7', 'qdc'];
+      for (var i = 0; i < ids.length; i++) { var el = $(ids[i]); if (el) el.classList.toggle('on', ids[i] === 'qdc'); }
       calcDeduct();
     }
     function submitDeduct() {
       var c = pickedDeductCar(); if (!c) return;
-      var d = $('dDate').value;
-      var days = daysInclusive(c.unpaidStart, d);
-      var total = days * c.dayAmount;
-      if (days < 1) { toast('완납 기준일을 확인해 주세요'); return; }
-      if (!confirm(c.driverName + ' 기사님\n' + c.unpaidStart + ' ~ ' + d + ' 총 ' + days + '일분 리스비 ' + wonW(total) + '을 완납 공제 처리할까요?')) return;
+      var sel = deductSelected;
+      if (!sel || sel.days < 1) { toast('완납할 날짜를 선택해 주세요'); return; }
+      if (!confirm(c.driverName + ' 기사님\\n' + c.unpaidStart + ' ~ ' + sel.completeDate + ' 총 ' + sel.days + '일분 리스비 ' + wonW(sel.total) + '을 완납 공제 처리할까요?')) return;
       var b = $('dBtn'); b.disabled = true;
-      mutate({ action: 'addLeaseDeduction', name: c.driverName, carNumber: c.carNumber, unpaidStart: c.unpaidStart, completeDate: d, days: days, dayAmount: c.dayAmount }).then(function (ok) {
-        if (ok) { closeSheet(); toast(c.driverName + ' 기사님 ' + days + '일분 완납 완료'); }
+      mutate({ action: 'addLeaseDeduction', name: c.driverName, carNumber: c.carNumber, unpaidStart: c.unpaidStart, completeDate: sel.completeDate, days: sel.days, dayAmount: c.dayAmount }).then(function (ok) {
+        if (ok) { closeSheet(); toast(c.driverName + ' 기사님 ' + sel.days + '일분 완납 완료'); }
         else { b.disabled = false; calcDeduct(); }
       });
     }
@@ -1167,11 +1477,16 @@
     }
     function renderMore() {
       var s = state.summary || {};
+      var uName = currentUser ? currentUser.name : '-';
+      var uRole = currentUser ? currentUser.role : '';
+      var uId = currentUser ? (currentUser.loginId || '') : '';
+      var loginVia = (activeAuth && activeAuth.pin) ? ' · PIN 로그인' : '';
       var html = '<div class="card profile-card">'
         + '<img class="profile-ava" src="./icon-192.png" alt="">'
-        + '<div class="profile-t"><b>정승우</b><span>지사 대여금 관리 · 최고관리자</span></div>'
+        + '<div class="profile-t"><b>' + esc(uName) + '</b><span>' + esc(uRole) + (uId ? ' · ' + esc(uId) : '') + loginVia + '</span></div>'
         + '<button type="button" class="btn btn-ghost sm" onclick="doLogout()">로그아웃</button>'
         + '</div>';
+      html += pushBannerHTML();
       html += '<div class="card"><div class="card-h">📊 데이터 현황</div>'
         + '<div class="kv">'
         + '<div><span>대여금 원장</span><b>' + (s.loanCount || 0) + '건</b></div>'
@@ -1221,8 +1536,10 @@
         if (b) pressKey(b.getAttribute('data-key'));
       });
       $('pinInput').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6); });
-      $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') doUnlock(); });
-      $('btnUnlock').addEventListener('click', doUnlock);
+      $('pinInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') doPinUnlock(); });
+      $('loginId').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginPw').focus(); });
+      $('loginPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doAccountLogin(); });
+      $('btnAuth').addEventListener('click', function () { if (authTab === 'account') doAccountLogin(); else doPinUnlock(); });
       $('btnRefresh').addEventListener('click', manualRefresh);
       $('sheetBack').addEventListener('click', function (e) { if (e.target === $('sheetBack')) closeSheet(); });
 
@@ -1245,14 +1562,25 @@
       try { history.pushState({ bl: 'root' }, ''); } catch (e) {}
       window.addEventListener('popstate', onBack);
 
-      var saved = '';
-      try { saved = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
-      if (/^\d{6}$/.test(saved)) {
-        $('pinInput').value = saved;
+      var savedAccount = null, savedPin = '';
+      try { var rawAuth = localStorage.getItem(AUTH_KEY); if (rawAuth) savedAccount = JSON.parse(rawAuth); } catch (e) { savedAccount = null; }
+      try { savedPin = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
+      try { var rawUser = localStorage.getItem(USER_KEY); if (rawUser) currentUser = JSON.parse(rawUser); } catch (e) {}
+      if (savedAccount && savedAccount.loginId) {
+        activeAuth = { loginId: savedAccount.loginId, password: savedAccount.password };
+        $('loginId').value = savedAccount.loginId;
+        $('saveAuth').checked = true;
+        setAuthTab('account', true);
+        enterApp();
+      } else if (/^\d{6}$/.test(savedPin)) {
+        activeAuth = { pin: savedPin };
+        $('pinInput').value = savedPin;
         $('savePin').checked = true;
-        enterApp(saved);
+        setAuthTab('pin', true);
+        enterApp();
       } else {
-        setTimeout(function () { try { $('pinInput').focus(); } catch (e) {} }, 200);
+        setAuthTab('account', true);
+        setTimeout(function () { try { $('loginId').focus(); } catch (e) {} }, 200);
       }
     })();
   </script>
