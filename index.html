@@ -1483,7 +1483,7 @@
       var loginVia = (activeAuth && activeAuth.pin) ? ' · PIN 로그인' : '';
       var html = '<div class="card profile-card">'
         + '<img class="profile-ava" src="./icon-192.png" alt="">'
-        + '<div class="profile-t"><b>' + esc(uName) + '</b><span>' + esc(uRole) + (uId ? ' · ' + esc(uId) : '') + loginVia + '</span></div>'
+        + '<div class="profile-t"><b>' + esc(uName) + '</b><span>' + esc(uRole) + (uId && uId !== uName ? ' · ' + esc(uId) : '') + loginVia + '</span></div>'
         + '<button type="button" class="btn btn-ghost sm" onclick="doLogout()">로그아웃</button>'
         + '</div>';
       html += pushBannerHTML();
