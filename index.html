@@ -393,6 +393,26 @@
     .push-banner .pb-txt span { font-size: 11px; color: var(--muted); line-height: 1.45; }
     .push-banner .pb-btn { flex-shrink: 0; border: 0; border-radius: 10px; padding: 9px 11px; background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; font-size: 12px; font-weight: 900; }
     .push-note { margin-top: 6px; font-size: 11px; color: #FCA5A5; padding: 0 4px; line-height: 1.45; }
+
+    /* ── v3: 검색·빠른 정산 개선 ── */
+    .search-box { position: relative; }
+    .search::-webkit-search-cancel-button, .search::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+    .search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 14px; font-weight: 800; }
+    .lease-quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .lq-btn { border: 1px solid rgba(192,132,252,0.4); background: rgba(124,58,237,0.18); color: #E9D5FF; font-size: 12px; font-weight: 800; padding: 10px 2px; border-radius: 11px; white-space: nowrap; }
+    .lq-btn:active { transform: scale(0.97); background: rgba(124,58,237,0.34); }
+    .lq-btn.lq-all { border-color: var(--line); background: var(--card2); color: var(--ink); }
+    .quick-deduct .qd-btn b { display: block; font-size: 12px; font-weight: 900; }
+    .quick-deduct .qd-btn small { display: block; font-size: 10px; font-weight: 700; opacity: 0.75; margin-top: 2px; }
+    .combo { position: relative; }
+    .combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 70; max-height: 240px; overflow-y: auto; background: #101A30; border: 1px solid rgba(229,184,91,0.45); border-radius: 14px; box-shadow: 0 16px 34px rgba(0,0,0,0.55); padding: 6px; -webkit-overflow-scrolling: touch; touch-action: manipulation; }
+    .combo-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; padding: 11px 10px; border-radius: 10px; font-size: 14px; touch-action: manipulation; }
+    .combo-item b { font-weight: 900; }
+    .combo-item span { font-size: 11px; color: var(--muted); font-weight: 700; text-align: right; line-height: 1.35; }
+    .combo-item.on { background: rgba(229,184,91,0.16); }
+    .combo-item:active { background: rgba(229,184,91,0.24); }
+    .combo-empty { padding: 10px; font-size: 12px; color: var(--muted); text-align: center; }
+    .sel-hint { font-size: 11px; color: var(--muted); font-weight: 700; padding: 2px 2px 0; }
   </style>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -490,7 +510,8 @@
     var USER_KEY = 'bl_user';
     var CACHE_KEY = 'bl_state_v2';
     var TAB_KEY = 'bl_tab';
-    var APP_VERSION = '2.0.0';
+    var APP_VERSION = '2.1.0';
+    var BUILD_ID = 'branch-loan-manager-v3';
 
     var activeAuth = null;   // { pin } 또는 { loginId, password }
     var currentUser = null;  // { loginId, name, role, isOwner }
@@ -509,6 +530,12 @@
     var deductSelected = null;
     var pushState = { ready: false, granted: false, denied: false, tagged: false };
     var ui = { loanMode: 'drivers', loanSearch: '', showZero: false, loanTypeFilter: 'all', leaseFilter: 'all', ledgerLimit: 30 };
+    var deductCarRow = null;
+    var lastDeductPick = 0;
+    var lastNamePick = 0;
+    var swReg = null;
+    var reloadingForUpdate = false;
+    var lastVerCheck = 0;
 
     function $(id) { return document.getElementById(id); }
     function esc(s) {
@@ -977,9 +1004,47 @@
     function toggleZero() { ui.showZero = !ui.showZero; render(); }
     function onLoanSearch(v) {
       ui.loanSearch = v;
-      renderLoans();
+      // 입력창은 그대로 두고 목록만 갱신 (모바일 한글 조합·포커스 유지)
+      var area = $('loanListArea');
+      if (area) area.innerHTML = loanListHTML();
+      var clr = $('loanSearchClear');
+      if (clr) clr.hidden = !v;
+    }
+    function clearLoanSearch() {
       var el = $('loanSearch');
-      if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+      if (el) { el.value = ''; try { el.focus(); } catch (e) {} }
+      onLoanSearch('');
+    }
+    function loanListHTML() {
+      var html = '';
+      var list;
+      if (ui.loanSearch) {
+        list = (state.drivers || []).filter(function (d) { return String(d.name || '').indexOf(ui.loanSearch) >= 0; });
+      } else {
+        list = (state.drivers || []).filter(function (d) { return ui.showZero || d.loanBalance !== 0 || d.leaseBalance !== 0; });
+      }
+      list = list.slice().sort(function (a, b) {
+        var an = a.loanBalance < 0 ? 0 : 1, bn = b.loanBalance < 0 ? 0 : 1;
+        if (an !== bn) return an - bn;
+        if (an === 0) { return a.loanBalance - b.loanBalance; }
+        if (b.loanBalance !== a.loanBalance) return b.loanBalance - a.loanBalance;
+        if (b.total !== a.total) return b.total - a.total;
+        return a.name.localeCompare(b.name, 'ko');
+      });
+      html += '<div class="list-cap"><span>대여금 잔액 기사 <b>' + (state.summary.loanDebtors || 0) + '명</b></span><span>합계 <b>' + wonW(state.summary.loanTotal) + '</b></span></div>';
+      html += '<div class="list">';
+      if (!list.length) html += '<div class="empty">' + (ui.loanSearch ? '검색 결과가 없어요' : '표시할 기사가 없어요') + '</div>';
+      list.forEach(function (d) {
+        var neg = Number(d.loanBalance) < 0;
+        html += '<button type="button" class="row driver-row" onclick="openDriverDetail(this.dataset.name)" data-name="' + esc(d.name) + '">'
+          + '<div class="row-main"><div class="row-title">' + esc(d.name) + (d.isSuperOnly ? ' <span class="lockbadge">🔒</span>' : '') + '</div>'
+          + '<div class="row-sub">' + (neg ? '<span class="neg-tag">⚠️ 음수 잔액</span> · ' : '') + (d.leaseBalance > 0 ? '리스비 ' + wonW(d.leaseBalance) + ' · ' : '') + '권한 ' + esc(d.role || '일반') + '</div></div>'
+          + '<div class="row-right"><div class="row-amt ' + (neg ? 'red' : (d.loanBalance > 0 ? '' : 'dim')) + '">' + wonW(d.loanBalance) + '</div><div class="row-chev">›</div></div>'
+          + '</button>';
+      });
+      html += '</div>';
+      if (!ui.loanSearch) html += '<button type="button" class="link-btn" onclick="toggleZero()">' + (ui.showZero ? '잔액 없는 기사 숨기기' : '전체 기사 ' + (state.drivers || []).length + '명 보기') + '</button>';
+      return html;
     }
     function chip(label, on, action) {
       return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="' + action + '">' + label + '</button>';
@@ -992,34 +1057,9 @@
         + '</div>';
       html += negBannerHTML();
       if (ui.loanMode === 'drivers') {
-        html += '<div class="search-wrap"><input id="loanSearch" class="search" placeholder="🔍 기사·거래처 이름 검색" value="' + esc(ui.loanSearch) + '" oninput="onLoanSearch(this.value)"></div>';
-        var list;
-        if (ui.loanSearch) {
-          list = (state.drivers || []).filter(function (d) { return d.name.indexOf(ui.loanSearch) >= 0; });
-        } else {
-          list = (state.drivers || []).filter(function (d) { return ui.showZero || d.loanBalance !== 0 || d.leaseBalance !== 0; });
-        }
-        list = list.slice().sort(function (a, b) {
-          var an = a.loanBalance < 0 ? 0 : 1, bn = b.loanBalance < 0 ? 0 : 1;
-          if (an !== bn) return an - bn;
-          if (an === 0) { return a.loanBalance - b.loanBalance; }
-          if (b.loanBalance !== a.loanBalance) return b.loanBalance - a.loanBalance;
-          if (b.total !== a.total) return b.total - a.total;
-          return a.name.localeCompare(b.name, 'ko');
-        });
-        html += '<div class="list-cap"><span>대여금 잔액 기사 <b>' + (state.summary.loanDebtors || 0) + '명</b></span><span>합계 <b>' + wonW(state.summary.loanTotal) + '</b></span></div>';
-        html += '<div class="list">';
-        if (!list.length) html += '<div class="empty">표시할 기사가 없어요</div>';
-        list.forEach(function (d) {
-          var neg = Number(d.loanBalance) < 0;
-          html += '<button type="button" class="row driver-row" onclick="openDriverDetail(this.dataset.name)" data-name="' + esc(d.name) + '">'
-            + '<div class="row-main"><div class="row-title">' + esc(d.name) + (d.isSuperOnly ? ' <span class="lockbadge">🔒</span>' : '') + '</div>'
-            + '<div class="row-sub">' + (neg ? '<span class="neg-tag">⚠️ 음수 잔액</span> · ' : '') + (d.leaseBalance > 0 ? '리스비 ' + wonW(d.leaseBalance) + ' · ' : '') + '권한 ' + esc(d.role || '일반') + '</div></div>'
-            + '<div class="row-right"><div class="row-amt ' + (neg ? 'red' : (d.loanBalance > 0 ? '' : 'dim')) + '">' + wonW(d.loanBalance) + '</div><div class="row-chev">›</div></div>'
-            + '</button>';
-        });
-        html += '</div>';
-        if (!ui.loanSearch) html += '<button type="button" class="link-btn" onclick="toggleZero()">' + (ui.showZero ? '잔액 없는 기사 숨기기' : '전체 기사 ' + (state.drivers || []).length + '명 보기') + '</button>';
+        html += '<div class="search-wrap search-box"><input id="loanSearch" class="search" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="🔍 기사·거래처 이름 검색" value="' + esc(ui.loanSearch) + '" oninput="onLoanSearch(this.value)">'
+          + '<button type="button" id="loanSearchClear" class="search-clear"' + (ui.loanSearch ? '' : ' hidden') + ' onclick="clearLoanSearch()" aria-label="검색어 지우기">✕</button></div>';
+        html += '<div id="loanListArea">' + loanListHTML() + '</div>';
       } else {
         var loans = (state.loans || []).slice();
         if (ui.loanTypeFilter !== 'all') loans = loans.filter(function (r) { return r.type === ui.loanTypeFilter; });
@@ -1137,7 +1177,9 @@
         + '<button type="button" data-lt="지급" class="' + (loanType === '지급' ? 'on pay' : '') + '" onclick="setLoanType(\'지급\')">💵 지급 (+)</button>'
         + '<button type="button" data-lt="회수" class="' + (loanType === '회수' ? 'on rec' : '') + '" onclick="setLoanType(\'회수\')">📉 회수 (−)</button>'
         + '</div>';
-      h += '<div class="field"><label>기사 · 거래처 이름</label><input id="fName" class="inp" list="driverNames" required placeholder="이름 입력" value="' + esc(name) + '"></div>';
+      h += '<div class="field"><label>기사 · 거래처 이름</label><div class="combo">'
+        + '<input id="fName" class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="🔍 이름 입력·검색" value="' + esc(name) + '" oninput="showNameSug(\'fName\',\'fNameList\',this.value)" onfocus="showNameSug(\'fName\',\'fNameList\',this.value)" onblur="hideNameSugSoon(\'fNameList\')" onkeydown="nameSugKey(event,this)">'
+        + '<div id="fNameList" class="combo-list" hidden></div></div></div>';
       h += '<div class="field"><label>금액 (원)</label><input id="fAmount" class="inp amt" type="number" inputmode="numeric" min="1" step="1" required placeholder="0" value="' + esc(amt) + '">'
         + '<div class="amt-chips"><button type="button" onclick="addAmt(\'fAmount\',100000)">+10만</button><button type="button" onclick="addAmt(\'fAmount\',500000)">+50만</button><button type="button" onclick="addAmt(\'fAmount\',1000000)">+100만</button><button type="button" onclick="clearAmt(\'fAmount\')">정정</button></div></div>';
       h += '<div class="field"><label>날짜</label><input id="fDate" class="inp" type="date" required value="' + esc(date) + '"></div>';
@@ -1212,6 +1254,7 @@
         else if (c.daysToEnd !== null && c.daysToEnd !== undefined && c.daysToEnd <= 30) badge = '<span class="pill pill-yellow">D-' + c.daysToEnd + '</span>';
         else if (c.daysToEnd !== null && c.daysToEnd !== undefined) badge = '<span class="pill pill-green">운행중</span>';
         else badge = '<span class="pill pill-green">운행중</span>';
+        html += '<div class="lease-item">';
         html += '<button type="button" class="row lease-card' + (c.expired ? ' dim-card' : '') + '" onclick="openLeaseCarDetail(' + c.row + ')">'
           + '<div class="lc-top"><span class="car-no">🚗 ' + esc(c.carNumber || '-') + '</span>' + badge + '</div>'
           + '<div class="lc-mid"><span class="lc-name">' + esc(c.driverName) + '</span><span class="lc-day">' + wonW(c.dayAmount) + ' /일</span></div>';
@@ -1222,6 +1265,14 @@
         }
         html += '<div class="lc-foot"><span>계약 ' + esc(c.startDate) + ' ~ ' + esc(c.endDate) + '</span><span>' + esc(c.leaseCompany || '-') + '</span></div>'
           + '</button>';
+        if (!c.expired) {
+          html += '<div class="lease-quick">'
+            + '<button type="button" class="lq-btn" onclick="openLeaseDeductSheetForRow(' + c.row + ',\'1d\')">⚡ 하루치 정산</button>'
+            + '<button type="button" class="lq-btn" onclick="openLeaseDeductSheetForRow(' + c.row + ',\'7d\')">📅 일주일치 정산</button>'
+            + '<button type="button" class="lq-btn lq-all" onclick="openLeaseDeductSheetForRow(' + c.row + ',\'custom\')">🗓 일괄 정산</button>'
+            + '</div>';
+        }
+        html += '</div>';
       });
       html += '</div>';
       html += '<button type="button" class="fab" onclick="openLeaseCarForm(null)" aria-label="리스 차량 추가">＋</button>';
@@ -1294,7 +1345,7 @@
       var h = '<div class="sheet-head"><div class="sheet-title">' + (rec ? '리스 차량 정보 수정' : '리스 차량 등록') + '</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
       h += '<form onsubmit="return submitLeaseCarForm(event)" class="form">';
       h += '<div class="form2"><div class="field"><label>🚗 차량 번호</label><input id="cCar" class="inp" required placeholder="예: 12가3456" value="' + esc(v.carNumber) + '"></div>'
-        + '<div class="field"><label>👤 배정 기사</label><input id="cDriver" class="inp" list="driverNames" required placeholder="기사명" value="' + esc(v.driverName) + '"></div></div>';
+        + '<div class="field"><label>👤 배정 기사</label><div class="combo"><input id="cDriver" class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="🔍 기사명 검색" value="' + esc(v.driverName) + '" oninput="showNameSug(\'cDriver\',\'cDriverList\',this.value)" onfocus="showNameSug(\'cDriver\',\'cDriverList\',this.value)" onblur="hideNameSugSoon(\'cDriverList\')" onkeydown="nameSugKey(event,this)"><div id="cDriverList" class="combo-list" hidden></div></div></div></div>';
       h += '<div class="form2"><div class="field"><label>📅 리스 시작일</label><input id="cStart" class="inp" type="date" required value="' + esc(v.startDate) + '"></div>'
         + '<div class="field"><label>📅 리스 종료일</label><input id="cEnd" class="inp" type="date" required value="' + esc(v.endDate) + '"></div></div>';
       h += '<div class="field"><label>💰 일일 리스 차감 정산금 (원)</label><input id="cDay" class="inp amt" type="number" inputmode="numeric" min="1" step="1" required placeholder="예: 28200" value="' + esc(v.dayAmount) + '"></div>';
@@ -1340,34 +1391,153 @@
       return false;
     }
 
+    /* ── 이름 자동완성 (모바일 1탭 선택) ── */
+    function allDriverNames() {
+      var names = {};
+      (state.drivers || []).forEach(function (d) { if (d && d.name) names[d.name] = 1; });
+      (state.cars || []).forEach(function (c) { if (c && c.driverName) names[c.driverName] = 1; });
+      return Object.keys(names).sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    }
+    function showNameSug(inputId, listId, q) {
+      var list = $(listId); if (!list) return;
+      var names = allDriverNames();
+      var s = String(q || '').trim();
+      if (s) names = names.filter(function (n) { return n.indexOf(s) >= 0; });
+      else names = names.slice(0, 8);
+      names = names.slice(0, 12);
+      if (!names.length) { list.innerHTML = '<div class="combo-empty">검색 결과가 없어요</div>'; list.hidden = false; return; }
+      list.innerHTML = names.map(function (n) {
+        return '<button type="button" class="combo-item' + (n === s ? ' on' : '') + '" data-name="' + esc(n) + '" data-inp="' + inputId + '" data-list="' + listId + '"'
+          + ' onpointerdown="pickNameSug(event, this)" onclick="pickNameSug(event, this)"><b>' + esc(n) + '</b></button>';
+      }).join('');
+      list.hidden = false;
+    }
+    function hideNameSugSoon(listId) {
+      setTimeout(function () {
+        var l = $(listId); if (!l) return;
+        var a = document.activeElement;
+        if (a && l.parentNode && l.parentNode.contains && l.parentNode.contains(a)) return;
+        l.hidden = true;
+      }, 250);
+    }
+    function nameSugKey(e, inp) {
+      var list = inp && inp.parentNode ? inp.parentNode.querySelector('.combo-list') : null;
+      if (e.key === 'Enter') {
+        var first = list && !list.hidden ? list.querySelector('.combo-item') : null;
+        if (first) { e.preventDefault(); pickNameSug(null, first); }
+      } else if (e.key === 'Escape') { if (list) list.hidden = true; }
+    }
+    function pickNameSug(e, el) {
+      if (!el) return;
+      if (e) {
+        if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') { if (e.preventDefault) e.preventDefault(); }
+        if (e.stopPropagation) e.stopPropagation();
+        var now = Date.now();
+        if (e.type === 'click' && now - lastNamePick < 800) return;
+        lastNamePick = now;
+      }
+      var inputId = el.getAttribute('data-inp'), listId = el.getAttribute('data-list');
+      var inp = $(inputId), list = $(listId);
+      if (inp) { inp.value = el.getAttribute('data-name'); try { inp.blur(); } catch (er) {} }
+      if (list) list.hidden = true;
+    }
+
     /* ── 리스비 완납 정산 ── */
-    function openLeaseDeductSheet(preName) {
-      var cars = (state.cars || []).filter(function (c) { return !c.expired; });
+    function activeDeductCars() {
+      return (state.cars || []).filter(function (c) { return !c.expired; }).slice()
+        .sort(function (a, b) { return (Number(b.unpaidAmount) || 0) - (Number(a.unpaidAmount) || 0); });
+    }
+    function openLeaseDeductSheetForRow(row, mode) {
+      var c = (state.cars || []).filter(function (x) { return x.row === row; })[0];
+      if (!c) { toast('차량을 찾을 수 없어요'); return; }
+      openLeaseDeductSheet(c.driverName, mode);
+    }
+    function openLeaseDeductSheet(preName, mode) {
+      var cars = activeDeductCars();
       if (!cars.length) { toast('운행중인 리스 차량이 없어요'); return; }
       var first = cars.filter(function (c) { return c.driverName === preName; })[0] || cars[0];
-      deductMode = 'custom';
+      deductCarRow = first.row;
+      deductMode = (mode === '1d' || mode === '7d') ? mode : 'custom';
       deductSelected = null;
       var h = '<div class="sheet-head"><div class="sheet-title">🗓️ 리스비 완납 정산</div><button type="button" class="sheet-x" onclick="closeSheet()">✕</button></div>';
-      h += '<div class="field"><label>차량 · 기사</label><select id="dCar" class="inp" onchange="onDeductCarChange()">'
-        + cars.map(function (c) { return '<option value="' + c.row + '"' + (c.row === first.row ? ' selected' : '') + '>' + esc(c.driverName) + ' · ' + esc(c.carNumber) + ' (' + wonW(c.dayAmount) + '/일)</option>'; }).join('')
-        + '</select></div>';
+      h += '<div class="field"><label>차량 · 기사 (이름 검색해서 선택)</label>'
+        + '<div class="combo" id="dCarCombo">'
+        + '<input id="dCarSearch" class="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="🔍 기사 이름 검색" value="' + esc(first.driverName) + '" oninput="filterDeductCars(this.value)" onfocus="openDeductCarList()" onblur="blurDeductCarList()" onkeydown="onDeductSearchKey(event)">'
+        + '<div id="dCarList" class="combo-list" hidden></div>'
+        + '</div>'
+        + '<div class="sel-hint" id="dCarPicked">' + esc(first.driverName) + ' · ' + esc(first.carNumber) + ' · ' + wonW(first.dayAmount) + ' /일</div>'
+        + '</div>';
       h += '<div class="unpaid-box" id="dInfo"></div>';
-      h += '<div class="field" style="margin-top:12px"><label>빠른 선택 (가장 오래된 미납일부터 차감)</label>'
+      h += '<div class="field" style="margin-top:12px"><label>빠른 정산 (가장 오래된 미납일부터 차감)</label>'
         + '<div class="quick-deduct">'
-        + '<button type="button" class="qd-btn" id="qd1" onclick="setDeductMode(\'1d\')">하루치</button>'
-        + '<button type="button" class="qd-btn" id="qd7" onclick="setDeductMode(\'7d\')">일주일치</button>'
-        + '<button type="button" class="qd-btn" id="qdc" onclick="setDeductMode(\'custom\')">날짜 지정</button>'
+        + '<button type="button" class="qd-btn" id="qd1" onclick="setDeductMode(\'1d\')"><b>하루치 정산</b><small>1일분</small></button>'
+        + '<button type="button" class="qd-btn" id="qd7" onclick="setDeductMode(\'7d\')"><b>일주일치 정산</b><small>7일분</small></button>'
+        + '<button type="button" class="qd-btn" id="qdc" onclick="setDeductMode(\'custom\')"><b>일괄 정산</b><small>날짜까지</small></button>'
         + '</div></div>';
       h += '<div id="dDateWrap" class="field" style="margin-top:10px"><label>완납 기준일 (이 날짜까지 일괄 완납)</label><input id="dDate" class="inp" type="date" value="' + esc(state.today || todayStr()) + '" onchange="calcDeduct()" oninput="calcDeduct()"></div>';
       h += '<div id="dPreview" class="preview"></div>';
       h += '<button type="button" class="btn btn-purple" id="dBtn" onclick="submitDeduct()">완납 처리</button>';
       openSheet(h);
-      setDeductMode('custom');
+      setDeductMode(deductMode);
     }
     function pickedDeductCar() {
-      var sel = $('dCar'); if (!sel) return null;
-      var row = Number(sel.value);
-      return (state.cars || []).filter(function (c) { return c.row === row; })[0] || null;
+      var cars = state.cars || [];
+      for (var i = 0; i < cars.length; i++) { if (cars[i].row === deductCarRow) return cars[i]; }
+      return null;
+    }
+    function renderDeductCarList(q) {
+      var list = $('dCarList'); if (!list) return;
+      var cars = activeDeductCars();
+      var s = String(q || '').trim();
+      if (s) cars = cars.filter(function (c) { return String(c.driverName || '').indexOf(s) >= 0 || String(c.carNumber || '').indexOf(s) >= 0; });
+      if (!cars.length) { list.innerHTML = '<div class="combo-empty">검색 결과가 없어요</div>'; list.hidden = false; return; }
+      list.innerHTML = cars.map(function (c) {
+        return '<button type="button" class="combo-item' + (c.row === deductCarRow ? ' on' : '') + '" data-row="' + c.row + '"'
+          + ' onpointerdown="pickDeductCarTap(event, this)" onclick="pickDeductCarTap(event, this)">'
+          + '<b>' + esc(c.driverName) + '</b><span>' + esc(c.carNumber) + ' · ' + wonW(c.dayAmount) + '/일<br>미납 ' + wonW(c.unpaidAmount) + '</span></button>';
+      }).join('');
+      list.hidden = false;
+    }
+    function openDeductCarList() {
+      var el = $('dCarSearch');
+      if (el) { try { el.select(); } catch (e) {} }
+      renderDeductCarList('');
+    }
+    function filterDeductCars(v) { renderDeductCarList(v); }
+    function hideDeductCarList() {
+      var l = $('dCarList'); if (!l) return;
+      var a = document.activeElement;
+      if (a && l.parentNode && l.parentNode.contains && l.parentNode.contains(a)) return;
+      l.hidden = true;
+    }
+    function blurDeductCarList() { setTimeout(hideDeductCarList, 250); }
+    function onDeductSearchKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var first = document.querySelector('#dCarList .combo-item');
+        if (first) pickDeductCarTap(null, first);
+      } else if (e.key === 'Escape') { hideDeductCarList(); }
+    }
+    function pickDeductCarTap(e, el) {
+      if (!el) return;
+      if (e) {
+        if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') { if (e.preventDefault) e.preventDefault(); }
+        if (e.stopPropagation) e.stopPropagation();
+        var now = Date.now();
+        if (e.type === 'click' && now - lastDeductPick < 800) return;
+        lastDeductPick = now;
+      }
+      selectDeductCar(Number(el.getAttribute('data-row')));
+    }
+    function selectDeductCar(row) {
+      var c = (state.cars || []).filter(function (x) { return x.row === row; })[0];
+      if (!c) return;
+      deductCarRow = c.row;
+      var inp = $('dCarSearch'); if (inp) { inp.value = c.driverName; try { inp.blur(); } catch (e) {} }
+      var hint = $('dCarPicked'); if (hint) hint.textContent = c.driverName + ' · ' + c.carNumber + ' · ' + wonW(c.dayAmount) + ' /일';
+      hideDeductCarList();
+      var d = $('dDate'); if (d) d.value = state.today || todayStr();
+      setDeductMode(deductMode);
     }
     function setDeductMode(m) {
       deductMode = (m === '1d' || m === '7d') ? m : 'custom';
@@ -1421,20 +1591,11 @@
       btn.disabled = false;
       btn.textContent = days + '일분 ' + wonW(total) + ' 완납 처리';
     }
-    function onDeductCarChange() {
-      var c = pickedDeductCar(); if (!c) return;
-      deductMode = 'custom';
-      var d = $('dDate'); if (d) d.value = state.today || todayStr();
-      var wrap = $('dDateWrap'); if (wrap) wrap.style.display = '';
-      var ids = ['qd1', 'qd7', 'qdc'];
-      for (var i = 0; i < ids.length; i++) { var el = $(ids[i]); if (el) el.classList.toggle('on', ids[i] === 'qdc'); }
-      calcDeduct();
-    }
     function submitDeduct() {
       var c = pickedDeductCar(); if (!c) return;
       var sel = deductSelected;
       if (!sel || sel.days < 1) { toast('완납할 날짜를 선택해 주세요'); return; }
-      if (!confirm(c.driverName + ' 기사님\\n' + c.unpaidStart + ' ~ ' + sel.completeDate + ' 총 ' + sel.days + '일분 리스비 ' + wonW(sel.total) + '을 완납 공제 처리할까요?')) return;
+      if (!confirm(c.driverName + ' 기사님\n' + c.unpaidStart + ' ~ ' + sel.completeDate + ' 총 ' + sel.days + '일분 리스비 ' + wonW(sel.total) + '을 완납 공제 처리할까요?')) return;
       var b = $('dBtn'); b.disabled = true;
       mutate({ action: 'addLeaseDeduction', name: c.driverName, carNumber: c.carNumber, unpaidStart: c.unpaidStart, completeDate: sel.completeDate, days: sel.days, dayAmount: c.dayAmount }).then(function (ok) {
         if (ok) { closeSheet(); toast(c.driverName + ' 기사님 ' + sel.days + '일분 완납 완료'); }
@@ -1505,6 +1666,50 @@
     }
 
     /* ── 시트 공통 ── */
+    /* ── v3: 서비스워커 자동 갱신 ── */
+    function checkAppVersion(force) {
+      var now = Date.now();
+      if (!force && now - lastVerCheck < 20000) return;
+      lastVerCheck = now;
+      try {
+        fetch('./version.json?t=' + now, { cache: 'no-store' }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.cache) return;
+          if (j.cache !== BUILD_ID && !reloadingForUpdate) {
+            reloadingForUpdate = true;
+            if (swReg && swReg.update) { try { swReg.update(); } catch (e) {} }
+            setTimeout(function () { location.reload(); }, 80);
+          }
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    function initServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (hadController && !reloadingForUpdate) { reloadingForUpdate = true; location.reload(); }
+      });
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        if (e && e.data && e.data.type === 'BL_SW_ACTIVATED' && e.data.cache && e.data.cache !== BUILD_ID && !reloadingForUpdate) {
+          reloadingForUpdate = true;
+          location.reload();
+        }
+      });
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          swReg = reg;
+          try { reg.update(); } catch (e) {}
+          checkAppVersion(true);
+        }).catch(function () {});
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        if (swReg && swReg.update) { try { swReg.update(); } catch (e) {} }
+        checkAppVersion(false);
+      });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) { try { location.reload(); } catch (er) {} } });
+      window.addEventListener('focus', function () { checkAppVersion(false); });
+    }
+
     function openSheet(html) {
       $('sheet').innerHTML = html;
       $('sheetBack').hidden = false;
@@ -1555,9 +1760,7 @@
         if (state) render();
         toast('📲 앱 설치 완료! 홈 화면 아이콘으로 바로 열 수 있어요.', 3600);
       });
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
-      }
+      initServiceWorker();
 
       try { history.pushState({ bl: 'root' }, ''); } catch (e) {}
       window.addEventListener('popstate', onBack);
