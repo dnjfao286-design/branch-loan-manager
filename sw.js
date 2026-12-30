@@ -1,5 +1,5 @@
-/* 지사 대여금 관리 PWA 서비스 워커 v3 — network-first · 구버전 자동 갱신 */
-var CACHE_NAME = 'branch-loan-manager-v3';
+/* 지사 대여금 관리 PWA 서비스 워커 v4 — network-first · 구버전 자동 갱신 */
+var CACHE_NAME = 'branch-loan-manager-v4';
 var PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {

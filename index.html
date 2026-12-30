@@ -505,13 +505,18 @@
 
   <script>
     var API_URL = 'https://script.google.com/macros/s/AKfycbxydWHoO224k1DFZOWzs6cYzocTJY3vpMJNfsbaUynFxKMQj40wrA-Z3nZub8ktUeZ-/exec';
+    var SB_API_URL = 'https://hmyukcqlynanbbzjtxbf.supabase.co/functions/v1/loan-api';
+    var SB_READ_TIMEOUT_MS = 4000;
+    var SB_WRITE_TIMEOUT_MS = 45000;
+    var SB_READ_ACTIONS = { login: 1, checkPin: 1, getState: 1 };
+    var SB_WRITE_ACTIONS = { addLoan: 1, updateLoan: 1, deleteLoan: 1, addLeaseCar: 1, updateLeaseCar: 1, deleteLeaseCar: 1, addLeaseDeduction: 1, deleteLeaseDeduction: 1, setDriverRole: 1, recalc: 1 };
     var PIN_KEY = 'bl_pin';
     var AUTH_KEY = 'bl_auth';
     var USER_KEY = 'bl_user';
     var CACHE_KEY = 'bl_state_v2';
     var TAB_KEY = 'bl_tab';
-    var APP_VERSION = '2.1.0';
-    var BUILD_ID = 'branch-loan-manager-v3';
+    var APP_VERSION = '2.2.0';
+    var BUILD_ID = 'branch-loan-manager-v4';
 
     var activeAuth = null;   // { pin } 또는 { loginId, password }
     var currentUser = null;  // { loginId, name, role, isOwner }
@@ -584,7 +589,7 @@
       } catch (e) {}
     }
 
-    function api(payload) {
+    function gasApi(payload) {
       return fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -597,6 +602,47 @@
         try { return JSON.parse(text); }
         catch (e) { throw new Error('응답을 해석할 수 없어요'); }
       });
+    }
+    function sbCall(payload, timeoutMs) {
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var ctrl = null;
+        var timer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          try { if (ctrl) ctrl.abort(); } catch (e) {}
+          reject(new Error('timeout'));
+        }, timeoutMs);
+        try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) { ctrl = null; }
+        fetch(SB_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        }).then(function (text) {
+          if (settled) return;
+          var j;
+          try { j = JSON.parse(text); } catch (e) { settled = true; clearTimeout(timer); reject(new Error('응답을 해석할 수 없어요')); return; }
+          settled = true; clearTimeout(timer); resolve(j);
+        }).catch(function (err) {
+          if (settled) return;
+          settled = true; clearTimeout(timer); reject(err);
+        });
+      });
+    }
+    /* v4: 수파베이스 loan-api 우선 호출(서울 DB 초고속) → 실패/타임아웃 시 기존 Apps Script 자동 폴백 */
+    function api(payload) {
+      var action = payload && payload.action;
+      if (SB_READ_ACTIONS[action] || SB_WRITE_ACTIONS[action]) {
+        var isWrite = !!SB_WRITE_ACTIONS[action];
+        return sbCall(payload, isWrite ? SB_WRITE_TIMEOUT_MS : SB_READ_TIMEOUT_MS).catch(function () {
+          return gasApi(payload);
+        });
+      }
+      return gasApi(payload);
     }
 
     /* ── 로컬 캐시 (SWR) ── */
